@@ -4,43 +4,8 @@
 
 <head>
   <?php $this->load->view('master/meta'); ?>
+  <link rel="stylesheet" href="<?= base_url('assets/css/renkin-status.css'); ?>">
   <style>
-    .renkin-status {
-      font-size: 0.75rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 0.75rem;
-    }
-
-    .renkin-status-emerald {
-      background-color: #ecfdf5;
-      color: #059669;
-      border-color: #a7f3d0;
-    }
-
-    .renkin-status-rose {
-      background-color: #fff1f2;
-      color: #e11d48;
-      border-color: #fecdd3;
-    }
-
-    .renkin-status-amber {
-      background-color: #fffbeb;
-      color: #d97706;
-      border-color: #fde68a;
-    }
-
-    .renkin-status.bg-danger-subtle {
-      border-color: #fca5a5;
-    }
-
-    .renkin-status.bg-warning-subtle {
-      border-color: #fde68a;
-    }
-
-    .renkin-status.bg-primary-subtle {
-      border-color: #c7d2fe;
-    }
-
     .form-periode2 {
       display: none;
       width: 15em;
@@ -146,14 +111,8 @@
           $usergroup = $this->session->userdata('usergroup');
           $id_pj_sess = $this->session->userdata('id_pj');
 
-
           $message = $this->session->flashdata('message');
           $link = base_url() . 'admin/penilaian_kinerja/';
-
-
-          echo $message;
-
-          #print_array($this->session->userdata);
 
 
           ?>
@@ -207,7 +166,6 @@
                                 <th>NIP</th>
                                 <th>Jabatan</th>
                                 <th>Jumlah Indikator</th>
-                                     
                                 <th>Status Renkin</th>
                                 <th>Aksi</th>
                                 
@@ -256,11 +214,8 @@
                                               <span class="badge renkin-status <?=$class_status;?>"><?php echo $status_keseluruhan; ?></span> </td>
 
                                              <td> 
-                                                <a href="<?=base_url();?>admin/renkin/detail_renkin?id_pegawai=<?=$r->id_pegawai;?>&tahun=<?=$tahun;?>&id_validator=<?=$id_validator;?>" class="btn btn-sm btn-primary">
-                                                  Validasi
-                                                </a>
-                                                <a href="<?=base_url();?>admin/renkin/print_renkin?id_pegawai=<?=$r->id_pegawai;?>&tahun=<?=$tahun;?>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
-                                                  <i class="ti ti-printer"></i> Print
+                                                <a href="<?= base_url('admin/renkin/detail_renkin_pegawai?id_pegawai=' . (int) $r->id_pegawai . '&tahun=' . (int) $tahun . '&id_validator=' . (int) $id_validator); ?>" class="btn btn-sm btn-primary">
+                                                  Detail
                                                 </a>
                                              </td> 
                                         </tr>

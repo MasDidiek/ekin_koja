@@ -733,6 +733,9 @@ class Kinerja extends CI_Controller
 		$data['tahun_awal'] = date('Y') - 5;
 		$data['tahun_akhir'] = date('Y') + 1;
 		$data['list_renkin'] = $this->rm->getDataRenkinPegawai($id_pegawai, (int) $tahun);
+		$data['perilaku_tahunan'] = $this->rm->getPerilakuTahunan($id_pegawai, (int) $tahun);
+		$data['lampiran_renkin'] = $this->rm->getLampiranRenkin($id_pegawai, (int) $tahun);
+		$data['lampiran_input'] = $this->session->flashdata('lampiran_input');
 		$data['can_add_indikator'] = true;
 		$data['indikator_terpilih'] = array();
 		foreach ($data['list_renkin'] as $renkin) {
@@ -743,6 +746,51 @@ class Kinerja extends CI_Controller
 		}
 		$data['indikator_master'] = $data['can_add_indikator'] ? $this->rm->getIndikatorAktif() : array();
 		$this->load->view('kinerja/renkin', $data);
+	}
+
+	function simpan_lampiran_renkin()
+	{
+		if ($this->input->method(TRUE) !== 'POST') {
+			show_404();
+		}
+		$tahun = $this->input->post('tahun');
+		if (!is_string($tahun) || !preg_match('/^[0-9]{4}$/', $tahun) || (int) $tahun < 2001 || (int) $tahun > 2100) {
+			show_error('Tahun Renkin tidak valid.', 400);
+		}
+		$input = $this->input->post('lampiran');
+		$jenis_list = ['dukungan', 'pertanggungjawaban', 'konsekuensi'];
+		$lampiran = [];
+		$valid = is_array($input) && count($input) === count($jenis_list);
+		foreach ($jenis_list as $jenis) {
+			$lampiran[$jenis] = [];
+			if (!isset($input[$jenis]) || !is_array($input[$jenis]) || count($input[$jenis]) > 100) {
+				$valid = false;
+				continue;
+			}
+			foreach ($input[$jenis] as $isi) {
+				if (!is_string($isi)) {
+					$valid = false;
+					continue;
+				}
+				if (strlen($isi) > 60000) {
+					$valid = false;
+				}
+				if (trim($isi) !== '') {
+					$lampiran[$jenis][] = trim($isi);
+				}
+			}
+		}
+		if (!$valid) {
+			$result = ['success' => false, 'message' => 'Data lampiran tidak valid atau terlalu panjang.'];
+		} else {
+			$result = $this->rm->simpanLampiranRenkin($this->session->userdata('id_pegawai'), (int) $tahun, $lampiran);
+		}
+		if (!$result['success']) {
+			$this->session->set_flashdata('lampiran_input', $lampiran);
+		}
+		$type = $result['success'] ? 'success' : 'danger';
+		$this->session->set_flashdata('message', '<div class="alert alert-' . $type . '">' . html_escape($result['message']) . '</div>');
+		redirect('kinerja/renkin?tahun=' . (int) $tahun . '#lampiran');
 	}
 	
 	function input_renkin_atasan(){
@@ -770,15 +818,18 @@ class Kinerja extends CI_Controller
 
 		$tahun_input = $this->input->post('tahun');
 		$indikator_input = $this->input->post('id_indikator');
+		$target_input = $this->input->post('target_tahunan');
 		$tahun = is_string($tahun_input) && preg_match('/^\d{4}$/', $tahun_input) ? (int) $tahun_input : (int) date('Y');
 		if (!is_string($tahun_input) || !preg_match('/^\d{4}$/', $tahun_input) || $tahun < 2001 || $tahun > 2100 || !is_string($indikator_input) || !ctype_digit($indikator_input) || (int) $indikator_input <= 0) {
 			$result = ['success' => false, 'message' => 'Tahun atau indikator tidak valid.'];
+		} elseif (!is_string($target_input) || !preg_match('/^[0-9]{1,10}$/', $target_input) || (float) $target_input > 2147483647) {
+			$result = ['success' => false, 'message' => 'Target tahunan harus berupa bilangan bulat antara 0 dan 2147483647.'];
 		} else {
-			$result = $this->rm->tambahIndikatorRenkin($this->session->userdata('id_pegawai'), $tahun, (int) $indikator_input);
+			$result = $this->rm->tambahIndikatorRenkin($this->session->userdata('id_pegawai'), $tahun, (int) $indikator_input, (int) $target_input);
 		}
 		$type = $result['success'] ? 'success' : 'warning';
-		$this->session->set_flashdata('message', '<div class="alert alert-' . $type . '">' . $result['message'] . '</div>');
-		redirect('kinerja/renkin?tahun=' . $tahun);
+		$this->session->set_flashdata('message', '<div class="alert alert-' . $type . '">' . html_escape($result['message']) . '</div>');
+		redirect('kinerja/renkin?tahun=' . $tahun . '#kinerja-utama');
 	}
 
 	function ajax_get_detail_renkin()
@@ -880,25 +931,17 @@ class Kinerja extends CI_Controller
 	}
 
 	function ajukan_renkin(){
-		//kunci renkin dengan merubah status menjadi 1 (diajukan), jika status sudah 1, maka target tidak bisa diedit lagi
-		$id_pegawai = $this->session->userdata('id_pegawai');
-		$tahun = $this->input->get('tahun');
-		if($tahun==''){
-			$tahun = date('Y');	
-		    $message = '<div class="alert alert-danger">Target Renkin gagal diajukan, tahun belum dipilih.</div>';
-		}else{
-			$this->db->where('tahun', $tahun);
-			$this->db->where('id_pegawai', $id_pegawai);
-			$this->db->set('status', 1);
-			$this->db->update('ts_renkin');
-			$message = '<div class="alert alert-success">Target Renkin berhasil diajukan.</div>';
+		if ($this->input->method(TRUE) !== 'POST') {
+			show_404();
 		}
-
-		
-		$this->session->set_flashdata('message', $message);
-		redirect('kinerja/renkin?tahun=' .$tahun);
-
-		
+		$tahun = $this->input->post('tahun');
+		if (!is_string($tahun) || !preg_match('/^[0-9]{4}$/', $tahun) || (int) $tahun < 2001 || (int) $tahun > 2100) {
+			show_error('Tahun Renkin tidak valid.', 400);
+		}
+		$result = $this->rm->ajukanRenkinDenganLampiran($this->session->userdata('id_pegawai'), (int) $tahun);
+		$type = $result['success'] ? 'success' : 'danger';
+		$this->session->set_flashdata('message', '<div class="alert alert-' . $type . '">' . html_escape($result['message']) . '</div>');
+		redirect('kinerja/renkin?tahun=' . (int) $tahun . ($result['success'] ? '' : '#lampiran'));
 	}
 
 	function update_realisasi(){

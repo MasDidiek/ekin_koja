@@ -759,6 +759,204 @@ class Penilaian_kinerja extends CI_Controller
         $this->load->view('penilaian_kinerja/validasi_renkin', $data);
     }
 
+
+     function penilaian_berakhlak(){
+        
+      //  $id_validator = $this->selected_validator($this->input->get('id_validator'));
+        $id_validator = $this->session->userdata('id_pegawai');
+        $bulan = $this->session->userdata('periode_bulan');
+        $tahun = $this->session->userdata('periode_tahun');
+
+        $id_validator = $this->selected_validator($this->input->get('id_validator'));
+
+        if($bulan == '') {
+            $bulan = date('m');
+            $tahun = date('Y');
+
+            $this->session->set_userdata('periode_bulan', $bulan);
+            $this->session->set_userdata('periode_tahun', $tahun);
+        }
+
+        $bulan = formatBln($bulan);
+        $current_date = strtotime("$tahun-$bulan-01");
+		$periode = $tahun.'-'.$bulan;
+
+        if (!$periode) {
+            $periode = date('Y-m'); // Default bulan & tahun saat ini
+        }
+
+        $data = $this->validator_view_data($id_validator);
+        $data['periode'] = $periode;
+        $data['bulan'] = $bulan;
+        $data['tahun'] = $tahun;
+        $data['validator'] = $this->Pegawai_model->getValidator();
+        $data['id_validator_filter'] = $id_validator;
+        $data['indikator'] = $this->Kinerja_model->getDataBerakhlak();
+        $data['list_penilaian'] = $this->Kinerja_model->get_rekap_penilaian_sikap($periode, $id_validator);
+
+        $this->load->view('penilaian_kinerja/penilaian_berakhlak', $data);
+
+    }
+
+    
+    function inisiasiPenilaianBerakhlak($periode){
+
+        $requested = $this->input->get('id_validator');
+        $id_validator = $this->selected_validator($requested);
+		$this->Kinerja_model->insertPenilaianBerakhlak($id_validator, $periode);
+
+        $new_periode = format_periode($periode);
+        $this->session->set_flashdata('success','Penilaian BerAkhlak pegawai periode '. $new_periode .' berhasil diinisiasi. Silahkan lakukan penilaian.');
+        $query = $requested !== null && $requested !== '' ? '?id_validator=' . rawurlencode($id_validator) : '';
+        redirect('admin/penilaian_kinerja/penilaian_berakhlak' . $query);
+	}
+
+
+
+    function nilai_sikap(){
+        $id_pegawai = $this->input->get('id_pegawai');
+        $this->require_pegawai_access($id_pegawai);
+
+         $id_validator = $this->selected_validator($this->input->get('id_validator'));
+
+        $bulan = $this->input->get('bulan');
+        $tahun = $this->input->get('tahun');
+        if($bulan == '' || $tahun == ''){
+            $bulan = $this->session->userdata('periode_bulan');
+            $tahun = $this->session->userdata('periode_tahun');
+        }
+        $bulan = str_pad($bulan, 2, '0', STR_PAD_LEFT);
+        $periode = $tahun.'-'.$bulan;
+
+        $data['nilai_sikap'] = $this->Kinerja_model->get_rekap_penilaian_sikap_pegawai($id_pegawai, $periode);
+        $data['indikator'] = $this->Kinerja_model->getDataBerakhlak();
+        $data['pegawai'] = $this->Pegawai_model->getDetailPegawai($id_pegawai);
+        $data['periode'] = $periode;
+        $data['bulan'] = $bulan;
+        $data['tahun'] = $tahun;
+        $data['id_validator_filter'] = $id_validator;
+
+        $data['rekap_penilaian_sikap'] = $this->Kinerja_model->get_nilai_akhir_sikap_pegawai($id_pegawai, $periode);
+        $this->load->view('penilaian_kinerja/nilai_sikap', $data);
+
+    }
+
+    public function update_penilaian_sikap()
+    {
+        $id_pegawai   = $this->input->post('id_pegawai', TRUE);
+        $id_validator = $this->selected_validator($this->input->get('id_validator'));
+        $this->require_pegawai_access($id_pegawai);
+        //$id_validator = $this->session->userdata('id_pegawai');
+        $periode      = $this->input->post('periode', TRUE);
+
+        $explode = explode('-', $periode); 
+        $bulan        = $explode[1];
+        $tahun        = $explode[0];
+   
+        $catatan    = $this->input->post('catatan', TRUE);
+        $ekspektasi = $this->input->post('ekspektasi', TRUE);
+
+        // 1. Validasi: Pastikan data ekspektasi dikirim dari form
+        if (!empty($ekspektasi) && is_array($ekspektasi)) {
+            
+            // 2. Loop berdasarkan Key (id_berakhlak) dan Value
+            foreach ($ekspektasi as $id_berakhlak => $val_ekspektasi) {
+                
+                $val_catatan = isset($catatan[$id_berakhlak]) ? $catatan[$id_berakhlak] : '';
+
+                $data = [
+                    'id_pegawai'        => $id_pegawai,
+                    'periode'           => $periode,
+                    'id_berakhlak'      => $id_berakhlak,
+                    'ekspektasi_sesuai' => $val_ekspektasi,
+                    'catatan_pimpinan'  => $val_catatan,
+                    'id_penilai'        => $id_validator,
+                    'status'            => 1
+                ];
+
+                // 3. Cek apakah record sudah ada di database untuk periode ini
+                $cek = $this->db->get_where('ts_penilaian_sikap', [
+                    'id_pegawai'   => $id_pegawai,
+                    'periode'      => $periode,
+                    'id_berakhlak' => $id_berakhlak
+                ])->num_rows();
+
+                if ($cek > 0) {
+                    // UPDATE jika data sudah ada
+                    $this->db->where('id_pegawai', $id_pegawai);
+                    $this->db->where('periode', $periode);
+                    $this->db->where('id_berakhlak', $id_berakhlak);
+                    $this->db->update('ts_penilaian_sikap', $data);
+                } else {
+                    // INSERT jika data belum pernah diisi sebelumnya
+                    $this->db->insert('ts_penilaian_sikap', $data);
+                }
+            }
+
+            $this->session->set_flashdata('success', 'Penilaian sikap berhasil disimpan.');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menyimpan penilaian, data tidak lengkap.');
+        }
+
+        redirect('admin/penilaian_kinerja/nilai_sikap?id_pegawai=' . $id_pegawai . '&bulan=' . $bulan . '&tahun=' . $tahun . '&id_validator=' . $id_validator);
+    }
+
+
+      private function selected_validator($requested)
+    {
+        $own_id = $this->session->userdata('id_pegawai');
+        if ($requested === null || $requested === '') {
+            return $own_id;
+        }
+        if (!is_scalar($requested) || !ctype_digit((string) $requested) || (int) $requested < 1) {
+            show_error('Validator tidak valid.', 400);
+        }
+        if (!$this->can_select_validator()) {
+            if ((string) $requested !== (string) $own_id) {
+                show_error('Anda tidak berhak memilih validator lain.', 403);
+            }
+            return $own_id;
+        }
+        foreach ($this->Pegawai_model->getValidator() as $validator) {
+            if ((string) $validator->id_pegawai === (string) $requested) {
+                return $validator->id_pegawai;
+            }
+        }
+        show_error('Validator tidak ditemukan.', 400);
+    }
+
+
+      private function require_pegawai_access($id_pegawai)
+    {
+        if (!is_scalar($id_pegawai) || !ctype_digit((string) $id_pegawai) || (int) $id_pegawai < 1) {
+            show_error('Pegawai tidak valid.', 400);
+        }
+        $pegawai = $this->Pegawai_model->getDetailPegawai($id_pegawai);
+        if (!$pegawai) {
+            show_404();
+        }
+        if (!$this->can_select_validator() && (string) $pegawai->id_validator !== (string) $this->session->userdata('id_pegawai')) {
+            show_error('Anda tidak berhak mengakses data pegawai ini.', 403);
+        }
+    }
+
+
+
+     private function validator_view_data($id_validator)
+    {
+        return [
+            'can_select_validator' => $this->can_select_validator(),
+            'validator' => $this->can_select_validator() ? $this->Pegawai_model->getValidator() : [],
+            'id_validator' => $id_validator,
+        ];
+    }
+
+     private function can_select_validator()
+    {
+        return in_array((string) $this->session->userdata('usergroup'), ['0', '1', '2'], true);
+    }
+
+
     // function proses_validasi_renkin(){
     //     //setujui atau revisi pengajuan target renkin
     //     $id_pegawai      = $this->input->post('id_pegawai', TRUE);

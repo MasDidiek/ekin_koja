@@ -189,12 +189,21 @@
                         <span class="badge <?=$class_bg ;?>"><?=$flag_status ;?></span>
                          
                 
-                      <a href="<?=base_url();?>admin/renkin/print_renkin?id_pegawai=<?=$id_pegawai;?>&tahun=<?=$tahun;?>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
-                        <i class="ti ti-printer"></i> Print
+                      <a href="<?=base_url();?>admin/renkin/print_renkin?jns=skp&id_pegawai=<?=$id_pegawai;?>&tahun=<?=$tahun;?>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
+                        <i class="ti ti-printer"></i> Print SKP
                       </a>
-                        <?php if($status==0){?>
+
+                       <a href="<?=base_url();?>admin/renkin/print_renkin?jns=evaluasi&id_pegawai=<?=$id_pegawai;?>&tahun=<?=$tahun;?>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
+                        <i class="ti ti-printer"></i> Print Evaluasi
+                      </a>
+
+                        <?php if($status==0 && $can_add_indikator){?>
                               <div class="col-md-12  mb-2 text-end">
-                                        <a href="<?=site_url('kinerja/ajukan_renkin?tahun='.(int) $tahun_renkin);?>" class="btn btn-outline-warning me-2" id="btn-ajukan-renkin">Kunci Target & Ajukan</a>
+                                        <form action="<?= site_url('kinerja/ajukan_renkin'); ?>" method="post" class="d-inline" id="form-ajukan-renkin">
+                                          <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin ?>">
+                                          <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                                          <button type="submit" class="btn btn-outline-warning me-2" id="btn-ajukan-renkin">Kunci Target &amp; Ajukan</button>
+                                        </form>
                                       
                                         <?php if ($can_add_indikator): ?>
                                         <button type="button" class="btn btn-primary float-end" data-bs-toggle="modal" data-bs-target="#modalIndikator">
@@ -208,6 +217,19 @@
                       
                     </div>
 
+                    <ul class="nav nav-tabs" id="renkin-tabs" role="tablist">
+                      <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tab-kinerja" data-bs-toggle="tab" data-bs-target="#kinerja-utama" type="button" role="tab" aria-controls="kinerja-utama" aria-selected="true">Kinerja Utama</button>
+                      </li>
+                      <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-perilaku" data-bs-toggle="tab" data-bs-target="#perilaku" type="button" role="tab" aria-controls="perilaku" aria-selected="false">Perilaku / Sikap</button>
+                      </li>
+                      <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-lampiran" data-bs-toggle="tab" data-bs-target="#lampiran" type="button" role="tab" aria-controls="lampiran" aria-selected="false">Lampiran</button>
+                      </li>
+                    </ul>
+                    <div class="tab-content">
+                    <div class="tab-pane fade show active" id="kinerja-utama" role="tabpanel" aria-labelledby="tab-kinerja">
                     <div class="mt-4" style="max-height: 750px; overflow-y: auto; padding-right: 4px;">
                           <?php if (!empty($list_renkin)): ?>
                             <?php foreach ($list_renkin as $index => $row): ?>
@@ -329,14 +351,22 @@
                                       <div class="vr d-none d-md-block text-muted"></div>
                                       <div>
                                         <span class="text-muted small">Target Tahunan: </span>
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-6">
+                                        <span class="badge bg-gold text-gold border border-gold fs-4">
                                           <?= number_format((float) $row->target_tahunan, 0, ',', '.') ?> <?= htmlspecialchars($satuan_target, ENT_QUOTES, 'UTF-8') ?>
                                         </span>
                                       </div>
                                     </div>
                                   </div>
 
+                                  <button type="button" class="btn btn-outline-secondary btn-sm renkin-bulanan-toggle"
+                                          data-bs-toggle="collapse" data-bs-target="#renkin-bulanan-<?= (int) $row->id ?>"
+                                          aria-expanded="false" aria-controls="renkin-bulanan-<?= (int) $row->id ?>">
+                                    <i class="fas fa-chevron-down me-1" aria-hidden="true"></i>
+                                    <span>Tampilkan Renkin Bulanan</span>
+                                  </button>
+
                                   <!-- GRID 12 BULAN -->
+                                  <div class="collapse renkin-bulanan" id="renkin-bulanan-<?= (int) $row->id ?>">
                                   <div class="row g-2 mt-2">
                                     <?php
                                     for ($month = 1; $month <= 12; $month++): 
@@ -374,7 +404,7 @@
                                         <div class="border <?= $card_border ?> rounded-3 p-2.5 h-100 d-flex flex-column justify-content-between bg-white">
                                           
                                           <!-- Header Bulan & Persentase -->
-                                          <div>
+                                          <div class="p-2">
                                             <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom border-light">
                                               <span class="fw-bold text-dark small"><?= getBulan($month) ?></span>
                                               <span class="badge <?= $badge_style ?> rounded-pill" style="font-size: 0.7rem;">
@@ -415,6 +445,7 @@
                                       </div>
                                     <?php endfor; ?>
                                   </div>
+                                  </div>
 
                                 </div>
                               </div>
@@ -429,6 +460,94 @@
                             </div>
                           <?php endif; ?>
                         </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="perilaku" role="tabpanel" aria-labelledby="tab-perilaku">
+                      <div class="mt-4">
+                        <h5>Penilaian Perilaku Tahun <?= (int) $tahun_renkin ?></h5>
+                        <p class="text-muted">Penilaian dan umpan balik diisi oleh atasan.</p>
+                        <?php if (empty($perilaku_tahunan)): ?>
+                          <div class="alert alert-light border">Belum ada data penilaian perilaku tahunan.</div>
+                        <?php else: ?>
+                          <div class="table-responsive">
+                            <table class="table align-middle">
+                              <thead><tr><th>Nilai Dasar</th><th>Panduan dan Ekspektasi</th><th>Penilaian</th><th>Umpan Balik</th></tr></thead>
+                              <tbody>
+                              <?php foreach ($perilaku_tahunan as $perilaku): ?>
+                                <?php
+                                  $rating = ['diatas' => 'Di atas ekspektasi', 'sesuai' => 'Sesuai ekspektasi', 'dibawah' => 'Di bawah ekspektasi'];
+                                  $label = (int) $perilaku->status === 0 ? 'Belum dinilai' : ($rating[$perilaku->ekspektasi_sesuai] ?? 'Belum dinilai');
+                                ?>
+                                <tr>
+                                  <td><?= html_escape($perilaku->sub_kategori) ?></td>
+                                  <td>
+                                    <div style="white-space: pre-line;"><?= html_escape($perilaku->panduan_perilaku) ?></div>
+                                    <div class="mt-2"><strong>Ekspektasi:</strong> <?= html_escape($perilaku->ekspektasi_pimpinan) ?></div>
+                                  </td>
+                                  <td><?= html_escape($label) ?></td>
+                                  <td style="white-space: pre-line;"><?= html_escape($perilaku->catatan_pimpinan ?: '-') ?></td>
+                                </tr>
+                              <?php endforeach; ?>
+                              </tbody>
+                            </table>
+                          </div>
+                        <?php endif; ?>
+                      </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="lampiran" role="tabpanel" aria-labelledby="tab-lampiran">
+                      <?php
+                        $jenis_lampiran = [
+                          'dukungan' => 'Dukungan Sumber Daya',
+                          'pertanggungjawaban' => 'Skema Pertanggung Jawaban',
+                          'konsekuensi' => 'Konsekuensi',
+                        ];
+                        $lampiran_by_jenis = array_fill_keys(array_keys($jenis_lampiran), []);
+                        foreach ($lampiran_renkin as $lampiran) {
+                          if (isset($lampiran_by_jenis[$lampiran->jenis])) {
+                            $lampiran_by_jenis[$lampiran->jenis][] = $lampiran->isi;
+                          }
+                        }
+                        if (is_array($lampiran_input)) {
+                          $lampiran_by_jenis = $lampiran_input;
+                        }
+                        $can_edit_lampiran = !empty($list_renkin) && $can_add_indikator;
+                      ?>
+                      <div class="mt-4">
+                        <h5>Lampiran Renkin Tahun <?= (int) $tahun_renkin ?></h5>
+                        <p class="text-muted">Setiap jenis lampiran wajib diisi sebelum Renkin diajukan dan hanya dapat diubah saat Renkin masih draft.</p>
+                        <?php if (empty($list_renkin)): ?>
+                          <div class="alert alert-info">Buat Renkin terlebih dahulu untuk mengisi lampiran.</div>
+                        <?php elseif (!$can_edit_lampiran): ?>
+                          <div class="alert alert-info">Lampiran tidak dapat diubah karena Renkin sudah diajukan.</div>
+                        <?php endif; ?>
+                        <form action="<?= site_url('kinerja/simpan_lampiran_renkin') ?>" method="post" id="form-lampiran">
+                          <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin ?>">
+                          <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                          <?php foreach ($jenis_lampiran as $jenis => $label): ?>
+                            <?php $items = !empty($lampiran_by_jenis[$jenis]) ? $lampiran_by_jenis[$jenis] : ['']; ?>
+                            <div class="card border shadow-none mb-3">
+                              <div class="card-body">
+                                <h6><?= html_escape($label) ?></h6>
+                                <div class="lampiran-items" data-jenis="<?= html_escape($jenis) ?>">
+                                  <?php foreach ($items as $isi): ?>
+                                    <div class="d-flex gap-2 mb-2 lampiran-item">
+                                      <textarea class="form-control" name="lampiran[<?= html_escape($jenis) ?>][]" rows="2" aria-label="<?= html_escape($label) ?>" <?= $can_edit_lampiran ? '' : 'disabled' ?>><?= html_escape($isi) ?></textarea>
+                                      <?php if ($can_edit_lampiran): ?><button type="button" class="btn btn-outline-danger hapus-lampiran" aria-label="Hapus <?= html_escape($label) ?>">Hapus</button><?php endif; ?>
+                                    </div>
+                                  <?php endforeach; ?>
+                                </div>
+                                <?php if ($can_edit_lampiran): ?>
+                                  <button type="button" class="btn btn-sm btn-outline-primary tambah-lampiran" data-label="<?= html_escape($label) ?>">Tambah</button>
+                                <?php endif; ?>
+                              </div>
+                            </div>
+                          <?php endforeach; ?>
+                          <?php if ($can_edit_lampiran): ?><button type="submit" class="btn btn-primary">Simpan Lampiran</button><?php endif; ?>
+                        </form>
+                      </div>
+                    </div>
+                    </div>
 
                   </div>
                 </div>
@@ -436,6 +555,49 @@
             </div>
 
             
+
+            <?php if ($can_add_indikator): ?>
+            <div class="modal fade" id="modalIndikator" tabindex="-1" aria-labelledby="modalIndikatorLabel" aria-hidden="true">
+              <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                  <form action="<?= site_url('kinerja/tambah_indikator_renkin') ?>" method="post">
+                    <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin ?>">
+                    <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                    <div class="modal-header">
+                      <h5 class="modal-title" id="modalIndikatorLabel">Tambah Indikator Renkin <?= (int) $tahun_renkin ?></h5>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                      <div class="mb-3">
+                        <label for="cari-indikator" class="form-label">Cari indikator</label>
+                        <input type="search" class="form-control" id="cari-indikator" placeholder="Cari nama indikator atau jabatan">
+                      </div>
+                      <div class="mb-3">
+                        <label for="pilih-indikator" class="form-label">Indikator</label>
+                        <select class="form-select" name="id_indikator" id="pilih-indikator" size="8" required>
+                          <?php foreach ($indikator_master as $indikator): ?>
+                            <?php if (!in_array((int) $indikator->id, $indikator_terpilih, true)): ?>
+                              <option value="<?= (int) $indikator->id ?>" data-target="<?= html_escape($indikator->target_tahunan) ?>" data-satuan="<?= html_escape($indikator->satuan) ?>"><?= html_escape($indikator->indikator) ?><?= !empty($indikator->jabatan) ? ' - ' . html_escape($indikator->jabatan) : '' ?></option>
+                            <?php endif; ?>
+                          <?php endforeach; ?>
+                        </select>
+                        <div id="indikator-kosong" class="form-text" hidden>Tidak ada indikator yang tersedia atau cocok dengan pencarian.</div>
+                      </div>
+                      <div>
+                        <label for="target-indikator-tahunan" class="form-label">Target tahunan</label>
+                        <input type="number" class="form-control" name="target_tahunan" id="target-indikator-tahunan" min="0" max="2147483647" step="1" required>
+                        <div class="form-text">Satuan: <span id="satuan-indikator">-</span>. Target bulanan dapat diisi melalui Edit Target setelah indikator ditambahkan.</div>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                      <button type="submit" class="btn btn-primary">Tambah Indikator</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+            <?php endif; ?>
 
             <div class="modal fade" id="modalInputRenkinAtasan" tabindex="-1" aria-labelledby="modalInputRenkinAtasanLabel" aria-hidden="true">
               <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -449,10 +611,10 @@
                     </div>
                     <div class="modal-body">
                       <div class="mb-3">
-                        <label for="cari-indikator" class="form-label">RENCANA HASIL KERJA ATASAN YANG DIINTERVENSI</label>
+                        <label for="renkin_atasan" class="form-label">RENCANA HASIL KERJA ATASAN YANG DIINTERVENSI</label>
                         <textarea name="renkin_atasan" id="renkin_atasan" class="form-control"></textarea>
                       </div>
-                      <label for="pilih-indikator" class="form-label">RENCANA HASIL KINERJA</label>
+                      <label for="rencana_hasil" class="form-label">RENCANA HASIL KINERJA</label>
                       <textarea name="rencana_hasil" id="rencana_hasil" class="form-control"></textarea>
                     </div>
                     <div class="modal-footer">
@@ -545,44 +707,17 @@
                         <label for="edit-target-tahunan" class="form-label fw-semibold">Target Tahunan</label>
                         <input type="number" min="0" step="any" class="form-control" name="target_tahunan" id="edit-target-tahunan" required>
                       </div>
-                      <h6 class="mb-3">Target Bulanan</h6>
-                      <div class="row g-3">
-                        <?php for ($month = 1; $month <= 12; $month++): ?>
-                          <div class="col-6 col-md-4">
-                            <label for="edit-target-bulan-<?= $month ?>" class="form-label"><?= getNamaBulan($month) ?></label>
-                            <input type="number" min="0" step="any" class="form-control" name="target_bulanan[<?= $month ?>]" id="edit-target-bulan-<?= $month ?>" required>
-                          </div>
-                        <?php endfor; ?>
-                      </div>
-                    </div>
-                    <div class="modal-footer">
-                      <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                      <button type="submit" class="btn btn-primary">Simpan Target</button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            </div>
 
-
-            <div class="modal fade" id="modalEditTarget" tabindex="-1" aria-labelledby="modalEditTargetLabel" aria-hidden="true">
-              <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                <div class="modal-content">
-                  <form action="<?= base_url('kinerja/update_target_renkin') ?>" method="post" id="formEditTargetRenkin">
-                    <input type="hidden" name="id_renkin" id="edit-target-renkin-id">
-                    <div class="modal-header">
-                      <h5 class="modal-title" id="modalEditTargetLabel">Edit Target Renkin</h5>
-                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                    </div>
-                    <div class="modal-body">
-                      <div class="mb-3 p-3 bg-light rounded">
-                        <div class="fw-semibold" id="edit-target-indikator"></div>
-                        <div class="small text-muted">Satuan: <span id="edit-target-satuan"></span> | Tahun: <span id="edit-target-tahun"></span></div>
-                      </div>
                       <div class="mb-4">
-                        <label for="edit-target-tahunan" class="form-label fw-semibold">Target Tahunan</label>
-                        <input type="number" min="0" step="any" class="form-control" name="target_tahunan" id="edit-target-tahunan" required>
+                        <label for="edit-target-bulan-0" class="form-label fw-semibold">Isi semua target bulanan</label>
+                        <div class="input-group">
+                          <input type="number" class="form-control" min="0" step="any"
+                                 id="edit-target-bulan-0" placeholder="Input target untuk setiap bulan">
+                          <button type="button" class="btn btn-outline-primary" id="isi-semua-target">Oke</button>
+                        </div>
+                        <div class="form-text">Nilai ini akan mengisi target Januari sampai Desember dan masih dapat diubah per bulan.</div>
                       </div>
+
                       <h6 class="mb-3">Target Bulanan</h6>
                       <div class="row g-3">
                         <?php for ($month = 1; $month <= 12; $month++): ?>
@@ -601,7 +736,6 @@
                 </div>
               </div>
             </div>
-
       <script>
           function handleColorTheme(e) {
             $("html").attr("data-color-theme", e);
@@ -641,43 +775,111 @@
   <script>
         var cariIndikator = document.getElementById('cari-indikator');
         var pilihIndikator = document.getElementById('pilih-indikator');
+        var targetIndikator = document.getElementById('target-indikator-tahunan');
+        var satuanIndikator = document.getElementById('satuan-indikator');
+        function updateIndikator() {
+          var option = pilihIndikator.selectedOptions[0];
+          targetIndikator.value = option ? option.dataset.target : '';
+          satuanIndikator.textContent = option ? option.dataset.satuan : '-';
+        }
         function filterIndikator() {
           var keyword = cariIndikator.value.trim().toLowerCase();
           var visibleCount = 0;
+          var selectionRemoved = false;
           Array.prototype.forEach.call(pilihIndikator.options, function(option) {
             option.hidden = option.textContent.toLowerCase().indexOf(keyword) === -1;
-            if (option.hidden && option.selected) option.selected = false;
+            if (option.hidden && option.selected) {
+              option.selected = false;
+              selectionRemoved = true;
+            }
             if (!option.hidden) visibleCount++;
           });
           document.getElementById('indikator-kosong').hidden = visibleCount > 0;
+          if (selectionRemoved) updateIndikator();
         }
-        if (cariIndikator && pilihIndikator && document.getElementById('indikator-kosong')) {
+        if (cariIndikator && pilihIndikator && targetIndikator && satuanIndikator && document.getElementById('indikator-kosong')) {
           cariIndikator.addEventListener('input', filterIndikator);
+          pilihIndikator.addEventListener('change', updateIndikator);
           filterIndikator();
+          updateIndikator();
         }
 
-        var btnRenkin = document.getElementById('btn-ajukan-renkin');
+        document.querySelectorAll('.renkin-bulanan').forEach(function(detail) {
+          var button = document.querySelector('.renkin-bulanan-toggle[aria-controls="' + detail.id + '"]');
+          detail.addEventListener('show.bs.collapse', function() {
+            button.querySelector('span').textContent = 'Sembunyikan Renkin Bulanan';
+            button.querySelector('i').classList.replace('fa-chevron-down', 'fa-chevron-up');
+          });
+          detail.addEventListener('hide.bs.collapse', function() {
+            button.querySelector('span').textContent = 'Tampilkan Renkin Bulanan';
+            button.querySelector('i').classList.replace('fa-chevron-up', 'fa-chevron-down');
+          });
+        });
 
-          if (btnRenkin) {
-            btnRenkin.addEventListener('click', function(event) {
+        var formAjukanRenkin = document.getElementById('form-ajukan-renkin');
+          if (formAjukanRenkin) {
+            formAjukanRenkin.addEventListener('submit', function(event) {
               event.preventDefault();
-
-              var url = this.href;
               Swal.fire({
                 title: 'Ajukan Renkin?',
-                text: 'Target akan dikunci dan tidak dapat diubah setelah diajukan.',
+                text: 'Target dan lampiran akan dikunci setelah diajukan.',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, kunci dan ajukan',
                 cancelButtonText: 'Batal'
               }).then(function(result) {
                 if (result.isConfirmed) {
-                  window.location.href = url;
+                  formAjukanRenkin.submit();
                 }
               });
             });
           }
 
+        var tabTarget = window.location.hash;
+        if (['#kinerja-utama', '#perilaku', '#lampiran'].indexOf(tabTarget) !== -1) {
+          var tabButton = document.querySelector('#renkin-tabs button[data-bs-target="' + tabTarget + '"]');
+          if (tabButton) bootstrap.Tab.getOrCreateInstance(tabButton).show();
+        }
+        document.querySelectorAll('#renkin-tabs button[data-bs-toggle="tab"]').forEach(function(button) {
+          button.addEventListener('shown.bs.tab', function() {
+            history.replaceState(null, '', button.dataset.bsTarget);
+          });
+        });
+
+        document.querySelectorAll('.tambah-lampiran').forEach(function(button) {
+          button.addEventListener('click', function() {
+            var container = button.parentElement.querySelector('.lampiran-items');
+            if (container.children.length >= 100) {
+              Swal.fire('Batas lampiran', 'Maksimal 100 isian untuk setiap jenis lampiran.', 'warning');
+              return;
+            }
+            var item = document.createElement('div');
+            item.className = 'd-flex gap-2 mb-2 lampiran-item';
+            var textarea = document.createElement('textarea');
+            textarea.className = 'form-control';
+            textarea.name = 'lampiran[' + container.dataset.jenis + '][]';
+            textarea.rows = 2;
+            textarea.setAttribute('aria-label', button.dataset.label);
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn btn-outline-danger hapus-lampiran';
+            remove.setAttribute('aria-label', 'Hapus ' + button.dataset.label);
+            remove.textContent = 'Hapus';
+            item.append(textarea, remove);
+            container.appendChild(item);
+            textarea.focus();
+          });
+        });
+        document.getElementById('form-lampiran').addEventListener('click', function(event) {
+          var button = event.target.closest('.hapus-lampiran');
+          if (!button) return;
+          var item = button.closest('.lampiran-item');
+          if (item.parentElement.children.length === 1) {
+            item.querySelector('textarea').value = '';
+          } else {
+            item.remove();
+          }
+        });
 
           $('.input-renkin-atasan').on('click', function() {
                 var renkinId = $(this).data('id');
@@ -689,6 +891,7 @@
       var trigger = event.relatedTarget;
       var monthlyTargets = JSON.parse(trigger.dataset.targetBulanan || '{}');
 
+      document.getElementById('edit-target-bulan-0').value = '';
       document.getElementById('edit-target-renkin-id').value = trigger.dataset.renkinId;
       document.getElementById('edit-target-indikator').textContent = trigger.dataset.indikator;
       document.getElementById('edit-target-satuan').textContent = trigger.dataset.satuan;
@@ -697,6 +900,19 @@
 
       for (var month = 1; month <= 12; month++) {
         document.getElementById('edit-target-bulan-' + month).value = monthlyTargets[month] || 0;
+      }
+    });
+
+    document.getElementById('isi-semua-target').addEventListener('click', function() {
+      var target = document.getElementById('edit-target-bulan-0');
+      if (target.value === '' || !target.checkValidity()) {
+        target.setCustomValidity('Masukkan target bulanan berupa angka nol atau lebih.');
+        target.reportValidity();
+        target.setCustomValidity('');
+        return;
+      }
+      for (var month = 1; month <= 12; month++) {
+        document.getElementById('edit-target-bulan-' + month).value = target.value;
       }
     });
 

@@ -1518,6 +1518,50 @@ function getBulan($bulan)
 	return $newMonth;
 }
 
+function formatBln($bulan)
+{
+	$len = strlen($bulan);
+	if ($len == 1) {
+		$bulan = '0' . $bulan;
+	}
+	return $bulan;
+}
+
+  function format_periode($periode) {
+        // Array nama bulan dalam bahasa Indonesia
+        $bulan_indo = [
+            '01' => 'Januari',
+            '02' => 'Februari',
+            '03' => 'Maret',
+            '04' => 'April',
+            '05' => 'Mei',
+            '06' => 'Juni',
+            '07' => 'Juli',
+            '08' => 'Agustus',
+            '09' => 'September',
+            '10' => 'Oktober',
+            '11' => 'November',
+            '12' => 'Desember'
+        ];
+
+        // Pisahkan string tahun dan bulan berdasarkan tanda strip (-)
+        $parts = explode('-', $periode);
+        
+        if (count($parts) === 2) {
+            $tahun = $parts[0];
+            $bulan_angka = $parts[1];
+
+            // Cek apakah bulan ada di dalam array, lalu gabungkan dengan tahun
+            if (isset($bulan_indo[$bulan_angka])) {
+                return $bulan_indo[$bulan_angka] . ' ' . $tahun;
+            }
+        }
+
+        // Kembalikan nilai asli jika format tidak sesuai
+        return $periode;
+    }
+
+	
 function array_bulan()
 {
 	$bulan = array('--Bulan--', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember');

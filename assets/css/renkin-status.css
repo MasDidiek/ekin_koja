@@ -1,0 +1,35 @@
+.renkin-status {
+  font-size: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+}
+
+.renkin-status-emerald {
+  background-color: #ecfdf5;
+  color: #059669;
+  border-color: #a7f3d0;
+}
+
+.renkin-status-rose {
+  background-color: #fff1f2;
+  color: #e11d48;
+  border-color: #fecdd3;
+}
+
+.renkin-status-amber {
+  background-color: #fffbeb;
+  color: #d97706;
+  border-color: #fde68a;
+}
+
+.renkin-status.bg-danger-subtle {
+  border-color: #fca5a5;
+}
+
+.renkin-status.bg-warning-subtle {
+  border-color: #fde68a;
+}
+
+.renkin-status.bg-primary-subtle {
+  border-color: #c7d2fe;
+}

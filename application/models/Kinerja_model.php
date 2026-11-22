@@ -816,4 +816,219 @@ class Kinerja_model extends CI_Model
 
 
 		}
+
+
+		function getDataBerakhlak(){
+		
+		$this->db->select('*');
+		$qry = $this->db->get('tbl_berakhlak');
+		return $qry->result();
+	}
+
+	public function get_rekap_penilaian_sikap($periode, $id_validator)
+	{
+		$this->db->select("
+			p.id_pegawai,
+			p.nama,
+			p.nip,
+			s.periode,
+			COUNT(s.id) AS total_indikator,
+			SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) AS jml_dibawah,
+			CASE 
+				WHEN SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) = 0 THEN 20.00
+				ELSE ROUND(((7 - SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END)) / 7) * 20, 2)
+			END AS total_nilai_persen
+		");
+		$this->db->from('ts_penilaian_sikap s');
+		$this->db->join('mst_pegawai p', 'p.id_pegawai = s.id_pegawai', 'left');
+		$this->db->where('s.periode', $periode);
+		$this->db->where('p.id_validator', $id_validator);
+		$this->db->group_by('s.id_pegawai, s.periode');
+		
+		return $this->db->get()->result();
+	}
+
+	public function get_rekap_penilaian_sikap_pegawai($id_pegawai, $periode)
+	{
+		$this->db->select("
+			p.id_pegawai,
+			p.nama,
+			p.nip,
+			s.periode,
+			COUNT(s.id) AS total_indikator,
+			SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) AS jml_dibawah,
+			CASE 
+				WHEN SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) = 0 THEN 20.00
+				ELSE ROUND(((7 - SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END)) / 7) * 20, 2)
+			END AS total_nilai_persen
+		");
+		$this->db->from('ts_penilaian_sikap s');
+		$this->db->join('mst_pegawai p', 'p.id_pegawai = s.id_pegawai', 'left');
+		$this->db->where('s.periode', $periode);
+		$this->db->where('s.id_pegawai', $id_pegawai);
+		
+		$this->db->group_by('s.id_pegawai, s.periode');
+		
+		return $this->db->get()->result();
+	}
+
+	public function get_nilai_akhir_sikap_pegawai($id_pegawai, $periode, $jns_penilaian = null)
+	{
+		$this->db->select('ekspektasi_sesuai');
+		$this->db->where('id_pegawai', $id_pegawai);
+		$this->db->where('periode', $periode);
+		if ($jns_penilaian !== null) {
+			$this->db->where('jns_penilaian', $jns_penilaian);
+		}
+		$this->db->where_in('ekspektasi_sesuai', ['diatas', 'sesuai', 'dibawah']);
+		$penilaian = $this->db->get('ts_penilaian_sikap')->result();
+
+		$rekap = (object) [
+			'jml_diatas' => 0,
+			'jml_sesuai' => 0,
+			'jml_dibawah' => 0,
+			'total_nilai_persen' => 0,
+		];
+
+		foreach ($penilaian as $nilai) {
+			switch ($nilai->ekspektasi_sesuai) {
+				case 'diatas':
+					$rekap->jml_diatas++;
+					break;
+				case 'sesuai':
+					$rekap->jml_sesuai++;
+					break;
+				case 'dibawah':
+					$rekap->jml_dibawah++;
+					break;
+			}
+		}
+
+		if (!empty($penilaian)) {
+			$rekap->total_nilai_persen = round(((7 - $rekap->jml_dibawah) / 7) * 20, 2);
+		}
+
+		return $rekap;
+	}
+
+	function get_nilai_indikator($id_pegawai, $id_indikator, $periode, $jns_penilaian = null){
+		$this->db->where('id_pegawai', $id_pegawai);
+		$this->db->where('id_berakhlak', $id_indikator);
+		$this->db->where('periode', $periode);
+		if ($jns_penilaian !== null) {
+			$this->db->where('jns_penilaian', $jns_penilaian);
+		}
+		$qry = $this->db->get('ts_penilaian_sikap');
+		return $qry->row();
+	}
+
+	public function inisiasi_penilaian_sikap_tahunan($id_pegawai, $tahun, $id_penilai, $indikator)
+	{
+		if (empty($indikator)) {
+			log_message('error', 'Inisiasi penilaian sikap tahunan gagal: indikator BerAKHLAK tidak tersedia.');
+			return false;
+		}
+
+		if (!$this->db->trans_start()) {
+			log_message('error', 'Gagal memulai transaksi inisiasi penilaian sikap tahunan.');
+			return false;
+		}
+		if (!$this->db->query('SELECT id_pegawai FROM mst_pegawai WHERE id_pegawai = ? FOR UPDATE', array($id_pegawai))) {
+			$this->db->trans_complete();
+			return false;
+		}
+		$query = $this->db->select('id_berakhlak')
+			->where('id_pegawai', $id_pegawai)
+			->where('periode', (string) $tahun)
+			->where('jns_penilaian', 'tahunan')
+			->get('ts_penilaian_sikap');
+		if ($query === false) {
+			$this->db->trans_complete();
+			return false;
+		}
+		$existing_ids = array();
+		foreach ($query->result() as $row) {
+			if (isset($existing_ids[(string) $row->id_berakhlak])) {
+				$this->db->trans_rollback();
+				log_message('error', 'Inisiasi penilaian sikap tahunan gagal: indikator duplikat.');
+				return false;
+			}
+			$existing_ids[(string) $row->id_berakhlak] = true;
+		}
+
+		foreach ($indikator as $item) {
+			if (!isset($existing_ids[(string) $item->id])) {
+				$this->db->insert('ts_penilaian_sikap', array(
+					'id_pegawai' => $id_pegawai,
+					'periode' => (string) $tahun,
+					'id_penilai' => $id_penilai,
+					'id_berakhlak' => $item->id,
+					'jns_penilaian' => 'tahunan',
+					'ekspektasi_sesuai' => 'inisiasi',
+					'status' => 0,
+					'catatan_pimpinan' => '',
+				));
+			}
+		}
+		return $this->db->trans_complete();
+	}
+
+
+	//function ukt inisiasi listing pegawai yg akan dinilai
+	 function insertPenilaianBerakhlak($id_validator, $periode ){
+        $pegawai = $this->Pegawai_model->getPegawaiPenilaianByValidator($id_validator);
+
+		//ekpetasi sesuai inisiasi .. hanya utk nilai pertama kali supaya tidak null
+			$berakhlak = $this->Kinerja_model->getDataBerakhlak();
+			foreach ($pegawai as $lp) {
+					$id_pegawai = $lp->id_pegawai;
+					$cekExistData = $this->Kinerja_model->cekExistDataPenilaian($id_pegawai,  $periode);
+
+					if($cekExistData == false){
+						
+						foreach ($berakhlak as $item) {
+							$data = [
+								'id_pegawai' => $id_pegawai,
+								'periode' => $periode,
+								'id_penilai' => $id_validator,
+								'id_berakhlak' => $item->id,
+								'ekspektasi_sesuai' => 'inisiasi',
+								'status' => 0,
+								'catatan_pimpinan' => '',
+							];
+
+						$this->Kinerja_model->insertPenilaianSikap($data);
+						}
+					}
+
+				
+
+			}
+
+	 	return true;
+
+	 }
+
+
+	function insertPenilaianSikap($data)
+	{
+		$this->db->insert('ts_penilaian_sikap', $data);
+		return $this->db->insert_id();
+	}
+
+	
+	function cekExistDataPenilaian($id_pegawai, $periode){
+		
+		$this->db->where('id_pegawai', $id_pegawai);
+		$this->db->where('periode', $periode);
+		$qry = $this->db->get('ts_penilaian_sikap');
+		$row = $qry->result();
+
+		if(count($row) > 0){
+			return true;
+		}else{
+			return false;
+		}
+	}
+
 }

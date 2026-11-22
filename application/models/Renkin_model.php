@@ -90,29 +90,41 @@ class Renkin_model extends CI_Model{
         return $this->db->get()->result();
     }
 
-    function tambahIndikatorRenkin($id_pegawai, $tahun, $id_indikator){
+    function tambahIndikatorRenkin($id_pegawai, $tahun, $id_indikator, $target_tahunan){
         $indikator = $this->db->get_where('mst_indikator_kinerja', ['id' => $id_indikator, 'publish' => 1])->row();
         if (!$indikator) {
             return ['success' => false, 'message' => 'Indikator tidak ditemukan atau tidak aktif.'];
         }
 
-        $renkin = $this->getlistRenkinPegawai($id_pegawai, $tahun);
-        foreach ($renkin as $row) {
+        if (!$this->db->trans_begin()) {
+            return ['success' => false, 'message' => 'Transaksi tambah indikator gagal dimulai.'];
+        }
+        $pegawai = $this->db->query('SELECT id_pegawai FROM mst_pegawai WHERE id_pegawai = ? FOR UPDATE', [$id_pegawai]);
+        $renkin = $this->db->query('SELECT id_indikator, status FROM ts_renkin WHERE id_pegawai = ? AND tahun = ? FOR UPDATE', [$id_pegawai, $tahun]);
+        if (!$pegawai || !$pegawai->num_rows() || !$renkin) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Data pegawai atau status Renkin gagal diperiksa.'];
+        }
+        foreach ($renkin->result() as $row) {
             if ((int) $row->status !== self::STATUS_DRAFT) {
+                $this->db->trans_rollback();
                 return ['success' => false, 'message' => 'Indikator tidak dapat ditambahkan karena Renkin sudah diajukan.'];
             }
             if ((int) $row->id_indikator === (int) $id_indikator) {
+                $this->db->trans_rollback();
                 return ['success' => false, 'message' => 'Indikator sudah ada pada Renkin tahun tersebut.'];
             }
         }
 
-        $this->db->trans_begin();
-        $id_renkin = $this->insertRenkin($id_pegawai, $tahun, $id_indikator);
+        $id_renkin = $this->insertRenkin($id_pegawai, $tahun, $id_indikator, $target_tahunan);
         if (!$id_renkin || !$this->insertRenkinDetail($id_renkin, $id_indikator) || $this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return ['success' => false, 'message' => 'Indikator gagal ditambahkan. Silakan coba kembali.'];
         }
-        $this->db->trans_commit();
+        if (!$this->db->trans_commit()) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Indikator gagal disimpan. Silakan coba kembali.'];
+        }
         return ['success' => true, 'message' => 'Indikator berhasil ditambahkan.'];
     }
 
@@ -123,14 +135,317 @@ class Renkin_model extends CI_Model{
 
     }
 
-    function getDataRenkinPegawai($id_pegawai, $tahun = null){
+    // function getDataRenkinPegawai($id_pegawai, $tahun = null){
 
-        $this->db->where('id_pegawai', $id_pegawai);
-        if ($tahun !== null) {
-            $this->db->where('tahun', $tahun);
+    //     $this->db->where('id_pegawai', $id_pegawai);
+    //     if ($tahun !== null) {
+    //         $this->db->where('tahun', $tahun);
+    //     }
+    //     $this->db->order_by('id', 'ASC');
+    //     return $this->db->get('ts_renkin')->result();
+    // }
+
+
+    public function getPerilakuKerjaPegawai($id_pegawai, $tahun, $periode = 'TAHUNAN')
+    {
+        $periode = strtoupper(trim((string) $periode));
+        $id_pegawai = (int) $id_pegawai;
+        $tahun = (int) $tahun;
+
+        // Jika cetak TAHUNAN, ambil dari jns_penilaian = 'tahunan'
+        if ($periode === 'TAHUNAN') {
+            $this->db->select("
+                b.id,
+                b.sub_kategori,
+                b.panduan_perilaku,
+                b.ekspektasi_pimpinan,
+                COALESCE(s.ekspektasi_sesuai, 'sesuai') AS status_ekspektasi,
+                COALESCE(NULLIF(TRIM(s.catatan_pimpinan), ''), '-') AS umpan_balik
+            ", false);
+            $this->db->from('tbl_berakhlak b');
+            $this->db->join(
+                'ts_penilaian_sikap s',
+                "b.id = s.id_berakhlak 
+                AND s.id_pegawai = {$id_pegawai} 
+                AND s.tahun = {$tahun} 
+                AND s.jns_penilaian = 'tahunan' 
+                AND s.status = 1",
+                'left',
+                false
+            );
+            $this->db->order_by('b.id', 'ASC');
+            return $this->db->get()->result();
         }
-        $this->db->order_by('id', 'ASC');
-        return $this->db->get('ts_renkin')->result();
+
+        // Jika cetak TRIWULAN (TW1 - TW4), agregasi dari jns_penilaian = 'bulanan'
+        $map_bulan_tw = [
+            'TW1' => ["{$tahun}-01", "{$tahun}-02", "{$tahun}-03"],
+            'TW2' => ["{$tahun}-04", "{$tahun}-05", "{$tahun}-06"],
+            'TW3' => ["{$tahun}-07", "{$tahun}-08", "{$tahun}-09"],
+            'TW4' => ["{$tahun}-10", "{$tahun}-11", "{$tahun}-12"],
+        ];
+
+        $list_periode = $map_bulan_tw[$periode] ?? $map_bulan_tw['TW1'];
+        $in_periode   = "'" . implode("','", $list_periode) . "'";
+
+        $this->db->select("
+            b.id,
+            b.sub_kategori,
+            b.panduan_perilaku,
+            b.ekspektasi_pimpinan,
+            COALESCE(
+                NULLIF(
+                    GROUP_CONCAT(NULLIF(TRIM(s.catatan_pimpinan), '') ORDER BY s.periode ASC SEPARATOR ' | '),
+                    ''
+                ), 
+                '-'
+            ) AS umpan_balik,
+            SUM(CASE WHEN s.ekspektasi_sesuai = 'diatas' THEN 1 ELSE 0 END) AS jml_diatas,
+            SUM(CASE WHEN s.ekspektasi_sesuai = 'sesuai' THEN 1 ELSE 0 END) AS jml_sesuai,
+            SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) AS jml_dibawah
+        ", false);
+
+        $this->db->from('tbl_berakhlak b');
+        $this->db->join(
+            'ts_penilaian_sikap s',
+            "b.id = s.id_berakhlak 
+            AND s.id_pegawai = {$id_pegawai} 
+            AND s.jns_penilaian = 'bulanan' 
+            AND s.periode IN ({$in_periode}) 
+            AND s.status = 1",
+            'left',
+            false
+        );
+
+        $this->db->group_by('b.id');
+        $this->db->order_by('b.id', 'ASC');
+        return $this->db->get()->result();
+    }
+
+
+
+    public function getPolaDistribusi($tahun, $periode = 'TAHUNAN')
+    {
+        $this->db->select('predikat_kinerja, COUNT(*) AS total');
+        $this->db->from('ts_rekap_predikat');
+        $this->db->where('tahun', (int) $tahun);
+        $this->db->where('periode', strtoupper(trim($periode)));
+        $this->db->where('predikat_kinerja IS NOT NULL', null, false);
+        $this->db->group_by('predikat_kinerja');
+
+        $rows = $this->db->get()->result();
+
+        // Siapkan template default 0 untuk semua kategori predikat (urut dari kiri ke kanan grafik)
+        $rekap = [
+            'KS' => 0, // Sangat Kurang
+            'K'  => 0, // Kurang (Misconduct)
+            'BP' => 0, // Butuh Perbaikan
+            'B'  => 0, // Baik
+            'SB' => 0, // Sangat Baik
+        ];
+
+        foreach ($rows as $r) {
+            $kode = strtoupper(trim($r->predikat_kinerja));
+            if (array_key_exists($kode, $rekap)) {
+                $rekap[$kode] = (int) $r->total;
+            }
+        }
+
+        return $rekap;
+    }
+
+
+
+
+    public function getDataRenkinPegawai($id_pegawai, $tahun = null, $periode = 'TAHUNAN')
+    {
+        $periode = strtoupper(trim((string) $periode));
+
+        // Pemetaan bulan berdasarkan periode
+        $map_bulan = [
+            'TW1'     => [1, 2, 3],
+            'TW2'     => [4, 5, 6],
+            'TW3'     => [7, 8, 9],
+            'TW4'     => [10, 11, 12],
+            'TAHUNAN' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        ];
+
+        $bulan_list = $map_bulan[$periode] ?? $map_bulan['TAHUNAN'];
+        $in_bulan   = implode(',', array_map('intval', $bulan_list));
+
+        $this->db->select("
+            r.*,
+            CASE 
+                WHEN LOWER(r.satuan) IN ('%', 'persen') THEN ROUND(COALESCE(AVG(d.target), 0), 2)
+                ELSE COALESCE(SUM(d.target), 0)
+            END AS target_periode,
+            CASE 
+                WHEN LOWER(r.satuan) IN ('%', 'persen') THEN ROUND(COALESCE(AVG(d.realisasi), 0), 2)
+                ELSE COALESCE(SUM(d.realisasi), 0)
+            END AS realisasi_periode,
+            CASE 
+                WHEN LOWER(r.satuan) IN ('%', 'persen') THEN ROUND(COALESCE(AVG(CASE WHEN d.status = 1 THEN d.validasi ELSE 0 END), 0), 2)
+                ELSE COALESCE(SUM(CASE WHEN d.status = 1 THEN d.validasi ELSE 0 END), 0)
+            END AS validasi_periode,
+            ROUND(
+                (
+                    SUM(CASE WHEN d.status = 1 THEN d.validasi ELSE 0 END) / 
+                    NULLIF(SUM(d.target), 0)
+                ) * 100, 
+            2) AS persentase_capaian
+        ", false);
+
+        $this->db->from('ts_renkin r');
+        $this->db->join(
+            'ts_renkin_detail d',
+            "r.id = d.id_renkin AND d.bulan IN ({$in_bulan})",
+            'left',
+            false
+        );
+
+        $this->db->where('r.id_pegawai', (int) $id_pegawai);
+
+        if ($tahun !== null) {
+            $this->db->where('r.tahun', $tahun);
+        }
+
+        // Opsional: aktifkan baris di bawah ini jika hanya renkin berstatus Disetujui (2) yang boleh dicetak
+        // $this->db->where('r.status', 2);
+
+        $this->db->group_by('r.id');
+        $this->db->order_by('r.id', 'ASC');
+
+        return $this->db->get()->result();
+    }
+
+    public function getPerilakuTahunan($id_pegawai, $tahun) {
+        return $this->db->select('b.sub_kategori, b.panduan_perilaku, b.ekspektasi_pimpinan, s.ekspektasi_sesuai, s.catatan_pimpinan, s.status')
+            ->from('ts_penilaian_sikap s')
+            ->join('tbl_berakhlak b', 'b.id = s.id_berakhlak')
+            ->where('s.id_pegawai', $id_pegawai)
+            ->where('s.periode', (string) $tahun)
+            ->where('s.jns_penilaian', 'tahunan')
+            ->order_by('b.id', 'ASC')
+            ->get()->result();
+    }
+
+    public function getRekapPredikat($id_pegawai, $tahun, $periode) {
+        $query = $this->db->get_where('ts_rekap_predikat', [
+            'id_pegawai' => $id_pegawai,
+            'tahun' => $tahun,
+            'periode' => $periode,
+        ]);
+        if (!$query) {
+            log_message('error', 'Gagal mengambil rekap predikat pegawai ' . $id_pegawai . ' tahun ' . $tahun . ' periode ' . $periode);
+            show_error('Gagal mengambil rating kinerja pegawai.', 500);
+        }
+        return $query->row();
+    }
+
+    public function simpanRekapPredikat($id_pegawai, $tahun, $periode, $id_penilai, $data) {
+        return $this->db->query(
+            'INSERT INTO ts_rekap_predikat
+                (id_pegawai, tahun, periode, rating_hasil_kerja, rating_perilaku_kerja, predikat_kinerja, catatan_mentoring, id_pejabat_penilai, tgl_penilaian)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE rating_hasil_kerja = VALUES(rating_hasil_kerja),
+                rating_perilaku_kerja = VALUES(rating_perilaku_kerja), predikat_kinerja = VALUES(predikat_kinerja),
+                catatan_mentoring = VALUES(catatan_mentoring), id_pejabat_penilai = VALUES(id_pejabat_penilai),
+                tgl_penilaian = VALUES(tgl_penilaian)',
+            [$id_pegawai, $tahun, $periode, $data['rating_hasil_kerja'], $data['rating_perilaku_kerja'],
+                $data['predikat_kinerja'], $data['catatan_mentoring'], $id_penilai, date('Y-m-d')]
+        );
+    }
+
+    public function getLampiranRenkin($id_pegawai, $tahun) {
+        return $this->db->where('id_pegawai', $id_pegawai)
+            ->where('tahun', $tahun)
+            ->order_by('id', 'ASC')
+            ->get('ts_renkin_lampiran')->result();
+    }
+
+    public function simpanLampiranRenkin($id_pegawai, $tahun, $lampiran) {
+        if (!$this->db->trans_begin()) {
+            return ['success' => false, 'message' => 'Transaksi lampiran gagal dimulai.'];
+        }
+        $query = $this->db->query(
+            'SELECT status FROM ts_renkin WHERE id_pegawai = ? AND tahun = ? FOR UPDATE',
+            [$id_pegawai, $tahun]
+        );
+        if (!$query) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Status Renkin gagal diperiksa.'];
+        }
+        $renkin = $query->result();
+        if (empty($renkin)) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Buat Renkin terlebih dahulu sebelum mengisi lampiran.'];
+        }
+        foreach ($renkin as $row) {
+            if ((int) $row->status !== self::STATUS_DRAFT) {
+                $this->db->trans_rollback();
+                return ['success' => false, 'message' => 'Lampiran hanya dapat diubah saat seluruh Renkin masih draft.'];
+            }
+        }
+        $this->db->where('id_pegawai', $id_pegawai)->where('tahun', $tahun)->delete('ts_renkin_lampiran');
+        foreach ($lampiran as $jenis => $items) {
+            foreach ($items as $isi) {
+                $this->db->insert('ts_renkin_lampiran', [
+                    'id_pegawai' => $id_pegawai,
+                    'tahun' => $tahun,
+                    'jenis' => $jenis,
+                    'isi' => $isi,
+                ]);
+            }
+        }
+        if (!$this->db->trans_status() || !$this->db->trans_commit()) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Lampiran gagal disimpan.'];
+        }
+        return ['success' => true, 'message' => 'Lampiran berhasil disimpan.'];
+    }
+
+    public function ajukanRenkinDenganLampiran($id_pegawai, $tahun) {
+        if (!$this->db->trans_begin()) {
+            return ['success' => false, 'message' => 'Transaksi pengajuan gagal dimulai.'];
+        }
+        $query = $this->db->query(
+            'SELECT status FROM ts_renkin WHERE id_pegawai = ? AND tahun = ? FOR UPDATE',
+            [$id_pegawai, $tahun]
+        );
+        if (!$query) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Status Renkin gagal diperiksa.'];
+        }
+        $renkin = $query->result();
+        if (empty($renkin)) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Renkin belum dibuat.'];
+        }
+        foreach ($renkin as $row) {
+            if ((int) $row->status !== self::STATUS_DRAFT) {
+                $this->db->trans_rollback();
+                return ['success' => false, 'message' => 'Renkin hanya dapat diajukan saat seluruh indikator berstatus draft.'];
+            }
+        }
+        $jenis_terisi = [];
+        foreach ($this->getLampiranRenkin($id_pegawai, $tahun) as $row) {
+            if (trim($row->isi) !== '') {
+                $jenis_terisi[$row->jenis] = true;
+            }
+        }
+        foreach (['dukungan', 'pertanggungjawaban', 'konsekuensi'] as $jenis) {
+            if (!isset($jenis_terisi[$jenis])) {
+                $this->db->trans_rollback();
+                return ['success' => false, 'message' => 'Isi setiap jenis lampiran sebelum mengajukan Renkin.'];
+            }
+        }
+        $this->db->where('id_pegawai', $id_pegawai)->where('tahun', $tahun)
+            ->update('ts_renkin', ['status' => self::STATUS_DIAJUKAN]);
+        if (!$this->db->trans_status() || !$this->db->trans_commit()) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Renkin gagal diajukan.'];
+        }
+        return ['success' => true, 'message' => 'Target Renkin berhasil diajukan.'];
     }
 
     function createRenkinPegawai($id_pegawai, $tahun){
@@ -175,6 +490,26 @@ class Renkin_model extends CI_Model{
             'id_renkin' => $id_renkin,
             'bulan' => $bulan
         ])->row();
+    }
+
+    function validasiTargetDiajukan($id_renkin, $id_pegawai, $tahun, $status, $catatan){
+        $updated = $this->db->where('id', $id_renkin)
+            ->where('id_pegawai', $id_pegawai)
+            ->where('tahun', $tahun)
+            ->where('status', self::STATUS_DIAJUKAN)
+            ->update('ts_renkin', ['status' => $status, 'catatan' => $catatan]);
+        return $updated && $this->db->affected_rows() === 1;
+    }
+
+    function validasiBulananDisetujui($id_renkin, $id_pegawai, $tahun, $bulan, $validasi){
+        $updated = $this->db->query(
+            'UPDATE ts_renkin_detail d JOIN ts_renkin r ON r.id = d.id_renkin
+             SET d.validasi = ?, d.status = 1
+             WHERE r.id = ? AND r.id_pegawai = ? AND r.tahun = ? AND r.status = ?
+               AND d.bulan = ? AND d.status != 1',
+            [$validasi, $id_renkin, $id_pegawai, $tahun, self::STATUS_DISETUJUI, $bulan]
+        );
+        return $updated && $this->db->affected_rows() === 1;
     }
 
     function updateValidasiRenkinDetail($id_renkin, $bulan, $validasi){
@@ -247,7 +582,7 @@ class Renkin_model extends CI_Model{
         return true;
     }
 
-    function insertRenkin($id_pegawai, $tahun, $id_indikator){
+    function insertRenkin($id_pegawai, $tahun, $id_indikator, $target_tahunan = null){
 
         $indikator = $this->get_indikator_by_id($id_indikator);
 
@@ -257,7 +592,7 @@ class Renkin_model extends CI_Model{
             'id_indikator' => $id_indikator,
             'indikator' => $indikator->indikator,
             'satuan' => $indikator->satuan,
-            'target_tahunan' => $indikator->target_tahunan,
+            'target_tahunan' => $target_tahunan !== null ? $target_tahunan : $indikator->target_tahunan,
             'jns_indikator' => $indikator->jns_indikator,
         ];
          if (!$this->db->insert('ts_renkin', $data)) {

@@ -240,7 +240,7 @@ tr td{
                       <?= $message ?>
                     <?php endif; ?>
 
-                      <a href="<?= !empty($admin_renkin) ? base_url('admin/renkin/renkin_pegawai?tahun=' . (int) $tahun_renkin . '&id_validator=' . (int) $id_validator) : base_url('admin/penilaian_kinerja/renkin_pegawai'); ?>" class="btn  btn-secondary">
+                      <a href="<?= !empty($admin_renkin) ? base_url('admin/renkin/detail_renkin_pegawai?id_pegawai=' . (int) $id_pegawai . '&tahun=' . (int) $tahun_renkin . '&id_validator=' . (int) $id_validator) : base_url('admin/penilaian_kinerja/renkin_pegawai'); ?>" class="btn  btn-secondary">
                        <i class="fas fa-arrow-left"></i>         Kembali
                      </a>
                      

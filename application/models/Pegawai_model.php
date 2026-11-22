@@ -188,6 +188,18 @@ class Pegawai_model extends CI_Model
 		return $row;
 	}
 
+	
+	function getPegawaiPenilaianByValidator($id_validator)
+	{
+		return $this->db->select('p.*, j.nama AS jabatan')
+			->from('mst_pegawai p')
+			->join('mst_jabatan j', 'p.id_jabatan = j.id')
+			->where('p.id_validator', $id_validator)
+			->where('p.jns_pegawai', 'non_pns')
+			->where('p.status_kerja !=', 0)
+			->order_by('p.nama', 'ASC')
+			->get()->result();
+	}
 
 	function getListPegawaiByValidator($id_validator, $thn_anggaran, $status_kerja = 1)
 	{

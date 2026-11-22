@@ -323,13 +323,13 @@
 ?>
 
 
-<?php
+                <?php
                 foreach ($list_renkin as $index => $renkin) {
                 ?>
                 <tr>
                     <td class="text-center v-middle"><?php echo $index + 1; ?></td>
-                    <td></td>
-                    <td></td>
+                    <td><?php echo $renkin->renkin_atasan; ?></td>
+                    <td><?php echo $renkin->rencana_hasil_kerja; ?></td>
                     <td>Kuantitas</td>
                     <td><?php echo $renkin->indikator; ?></td>
                     <td><?php echo $renkin->target_tahunan; ?> <?=$renkin->satuan; ?></td>
@@ -368,154 +368,21 @@
                 </tr>
             </thead>
             <tbody>
-                <!-- 1. Berorientasi Pelayanan -->
-                <tr>
-                    <td rowspan="2" class="text-center v-middle">1</td>
-                    <td class="font-bold">Berorientasi Pelayanan</td>
-                    <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
-                </tr>
-                <tr>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Melakukan perbaikan tiada henti</li>
-                            <li>- Memahami dan memenuhi kebutuhan masyarakat</li>
-                            <li>- Ramah, cekatan, solutif, dan dapat diandalkan</li>
-                        </ul>
-                    </td>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Terbuka dalam menerima masukan dari pegawai dalam kewenangannya</li>
-                        </ul>
-                    </td>
-                </tr>
-
-                <!-- 2. Akuntabel -->
-                <tr>
-                    <td rowspan="2" class="text-center v-middle">2</td>
-                    <td class="font-bold">Akuntabel</td>
-                    <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
-                </tr>
-                <tr>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Melaksanakan tugas dengan jujur, bertanggungjawab, cermat, disiplin, dan berintegritas tinggi</li>
-                            <li>- Menggunakan kekayaan dan barang milik negara secara bertanggungjawab, efektif, dan efisien</li>
-                            <li>- Tidak menyalahgunakan kewenangan jabatan</li>
-                        </ul>
-                    </td>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Menjadi role model/ panutan dalam menjunjung komitmen dan integritas pegawai di lingkungan kerjanya</li>
-                        </ul>
-                    </td>
-                </tr>
-
-                <!-- 3. Kompeten -->
-                <tr>
-                    <td rowspan="2" class="text-center v-middle">3</td>
-                    <td class="font-bold">Kompeten</td>
-                    <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
-                </tr>
-                <tr>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Melaksanakan tugas dengan kualitas terbaik</li>
-                            <li>- Membantu orang lain belajar</li>
-                            <li>- Meningkatkan kompetensi diri untuk menjawab tantangan yang selalu berubah</li>
-                        </ul>
-                    </td>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Menyelesaikan setiap pekerjaan sesuai dengan target dan standar kualitas yang ditetapkan</li>
-                            <li>- Bersedia untuk mengajarkan pengetahuan atau keterampilan yang dimiliki kepada orang lain</li>
-                        </ul>
-                    </td>
-                </tr>
-
-                <!-- 4. Harmonis -->
-                <tr>
-                    <td rowspan="2" class="text-center v-middle">4</td>
-                    <td class="font-bold">Harmonis</td>
-                    <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
-                </tr>
-                <tr>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Membangun lingkungan kerja yang kondusif</li>
-                            <li>- Menghargai setiap orang apapun latar belakangnya</li>
-                            <li>- Suka menolong orang lain</li>
-                        </ul>
-                    </td>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Memberikan kesempatan yang sama dan bersikap adil kepada setiap pegawai</li>
-                        </ul>
-                    </td>
-                </tr>
-
-                <!-- 5. Loyal -->
-                <tr>
-                    <td rowspan="2" class="text-center v-middle">5</td>
-                    <td class="font-bold">Loyal</td>
-                    <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
-                </tr>
-                <tr>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Memegang teguh ideologi Pancasila, Undang-Undang Dasar Negara Republik Indonesia Tahun 1945, NKRI serta pemerintahan yang sah</li>
-                            <li>- Menjaga nama baik sesama ASN, Pimpinan, Instansi, dan Negara</li>
-                            <li>- Menjaga rahasia jabatan dan negara</li>
-                        </ul>
-                    </td>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Berani menyampaikan adanya indikasi/ hal-hal yang dapat merugikan dan membahayakan negara</li>
-                        </ul>
-                    </td>
-                </tr>
-
-                <!-- 6. Adaptif -->
-                <tr>
-                    <td rowspan="2" class="text-center v-middle">6</td>
-                    <td class="font-bold">Adaptif</td>
-                    <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
-                </tr>
-                <tr>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Bertindak Proaktif</li>
-                            <li>- Cepat menyesuaikan diri menghadapi perubahan</li>
-                            <li>- Terus berinovasi dan mengembangkan kreatifitas</li>
-                        </ul>
-                    </td>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Mempercepat monitoring dan analisa data guna mendukung peningkatan kualitas dan unit kerja</li>
-                        </ul>
-                    </td>
-                </tr>
-
-                <!-- 7. Kolaboratif -->
-                <tr>
-                    <td rowspan="2" class="text-center v-middle">7</td>
-                    <td class="font-bold">Kolaboratif</td>
-                    <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
-                </tr>
-                <tr>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Memberi kesempatan kepada berbagai pihak untuk berkontribusi</li>
-                            <li>- Terbuka dalam bekerja sama untuk menghasilkan nilai tambah</li>
-                            <li>- menggerakkan pemanfaatan berbagai sumber daya untuk tujuan bersama</li>
-                        </ul>
-                    </td>
-                    <td>
-                        <ul class="perilaku-list">
-                            <li>- Mampu mengelola dan melibatkan seluruh pihak sesuai dengan peran dan fungsinya untuk mencapai tujuan bersama</li>
-                            <li>- Memberikan kesempatan kepada setiap anggota untuk menyampaikan ide atau gagasan yang produktif</li>
-                        </ul>
-                    </td>
-                </tr>
+                <?php if (empty($perilaku_tahunan)): ?>
+                    <tr><td colspan="3">Belum ada data perilaku kerja untuk tahun ini.</td></tr>
+                <?php else: ?>
+                    <?php foreach ($perilaku_tahunan as $index => $perilaku): ?>
+                        <tr>
+                            <td rowspan="2" class="text-center v-middle"><?= $index + 1 ?></td>
+                            <td class="font-bold"><?= html_escape($perilaku->sub_kategori) ?></td>
+                            <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
+                        </tr>
+                        <tr>
+                            <td style="white-space: pre-line;"><?= html_escape($perilaku->panduan_perilaku ?: '-') ?></td>
+                            <td style="white-space: pre-line;"><?= html_escape($perilaku->ekspektasi_pimpinan ?: '-') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </tbody>
         </table>
 
@@ -545,7 +412,7 @@
 
             <div class="sub-header">
                 <div>PUSKESMAS KOJA</div>
-                <div class="periode">PERIODE PENILAIAN : <span>1 Januari S.D. 31 Desember <?= date('Y'); ?></span></div>
+                <div class="periode">PERIODE PENILAIAN : <span>1 Januari S.D. 31 Desember <?= (int) $tahun_renkin; ?></span></div>
             </div>
 
             <table>
@@ -554,52 +421,34 @@
                     <col style="width: 96.5%;">
                 </colgroup>
                 <tbody>
-                    <!-- Dukungan Sumber Daya -->
-                    <tr class="bg-header">
-                        <td colspan="2" class="font-bold">Dukungan Sumber Daya</td>
-                    </tr>
-                    <tr>
-                        <td class="text-center font-bold">1</td>
-                        <td>Dukungan sarana dan prasarana penunjang pekerjaan pelayanan ke pasien yaitu dental unit dan dental kit</td>
-                    </tr>
-                    <tr>
-                        <td class="text-center font-bold">2</td>
-                        <td>Dukungan ruang untuk pelaksanaan pemeriksaan pasien</td>
-                    </tr>
-                    <tr>
-                        <td class="text-center font-bold">3</td>
-                        <td>Petunjuk teknis dan petunjuk pelaksanaan dalam proses pelayanan keperawatan gigi pasien</td>
-                    </tr>
-                    <tr>
-                        <td class="text-center font-bold">4</td>
-                        <td>Pelatihan terkait penunjang keperawatan gigi</td>
-                    </tr>
-
-                    <!-- Skema Pertanggung Jawaban -->
-                    <tr class="bg-header">
-                        <td colspan="2" class="font-bold">Skema Pertanggung Jawaban</td>
-                    </tr>
-                    <tr>
-                        <td class="text-center font-bold">1</td>
-                        <td>Kinerja pegawai akan direviu sebulan sekali sebagai pertanggungjawaban target-target yang telah ditetapkan</td>
-                    </tr>
-                    <tr>
-                        <td class="text-center font-bold">2</td>
-                        <td>Membuat Laporan hasil kerja yang dilaporkan setiap 3 bulan sekali dengan menunjukkan bukti fisik hasil kerja</td>
-                    </tr>
-
-                    <!-- Konsekuensi -->
-                    <tr class="bg-header">
-                        <td colspan="2" class="font-bold">Konsekuensi</td>
-                    </tr>
-                    <tr>
-                        <td class="text-center font-bold">1</td>
-                        <td>Jika memberikan kinerja yang terbaik akan diprioritaskan dalam pelatihan pengembangan diri</td>
-                    </tr>
-                    <tr>
-                        <td class="text-center font-bold">2</td>
-                        <td>Jika tidak melaporkan aktivitas dan hasil kerja maka akan mempengaruhi penilaian kinerja pada sistem informasi TPP</td>
-                    </tr>
+                    <?php
+                    $jenis_lampiran = [
+                        'dukungan' => 'Dukungan Sumber Daya',
+                        'pertanggungjawaban' => 'Skema Pertanggung Jawaban',
+                        'konsekuensi' => 'Konsekuensi',
+                    ];
+                    $lampiran_by_jenis = array_fill_keys(array_keys($jenis_lampiran), []);
+                    foreach ($lampiran_renkin as $lampiran) {
+                        if (isset($lampiran_by_jenis[$lampiran->jenis])) {
+                            $lampiran_by_jenis[$lampiran->jenis][] = $lampiran->isi;
+                        }
+                    }
+                    ?>
+                    <?php foreach ($jenis_lampiran as $jenis => $label): ?>
+                        <tr class="bg-header">
+                            <td colspan="2" class="font-bold"><?= html_escape($label) ?></td>
+                        </tr>
+                        <?php if (empty($lampiran_by_jenis[$jenis])): ?>
+                            <tr><td colspan="2">Belum ada data.</td></tr>
+                        <?php else: ?>
+                            <?php foreach ($lampiran_by_jenis[$jenis] as $index => $isi): ?>
+                                <tr>
+                                    <td class="text-center font-bold"><?= $index + 1 ?></td>
+                                    <td style="white-space: pre-line;"><?= html_escape($isi) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                 </tbody>
             </table>
 
