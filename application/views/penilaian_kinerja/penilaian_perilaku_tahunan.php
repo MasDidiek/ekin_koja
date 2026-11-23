@@ -103,7 +103,7 @@
                   <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 p-3 border rounded bg-white shadow-sm">
                     <div>
                       <h3 class="h5 fw-bold text-dark mb-1">Form Penilaian Perilaku Kerja (BerAKHLAK)</h3>
-                      <p class="small text-muted mb-0">Evaluasi capaian sikap dan ekspektasi pimpinan periode penilaian.</p>
+                      <p class="small text-muted mb-0">Periode penilaian: <?= $tw === 0 ? 'Tahunan' : 'TW' . $tw; ?> <?= (int) $tahun_renkin; ?>.</p>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2 bg-light px-3 py-2 rounded border">
                       <span class="small text-muted">Pegawai:</span>
@@ -153,8 +153,10 @@
                     <!-- FORM PENILAIAN -->
                     <form id="form-penilaian-sikap" action="<?= site_url('admin/renkin/simpan_penilaian_perilaku_tahunan'); ?>" method="POST">
                       <!-- Hidden Inputs -->
+                      <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
                       <input type="hidden" name="id_pegawai" value="<?= $detail_pegawai->id_pegawai ?? ''; ?>">
                       <input type="hidden" name="tahun" value="<?= html_escape($tahun_renkin); ?>">
+                      <input type="hidden" name="tw" value="<?= $tw; ?>">
 
                       <div class="table-responsive border rounded bg-white shadow-sm mb-4">
                         <table class="table table-hover align-middle small text-secondary mb-0">
@@ -175,7 +177,8 @@
                                   $detail_pegawai->id_pegawai,
                                   $row->id,
                                   $periode,
-                                  'tahunan'
+                                  $jns_penilaian,
+                                  $tw
                                 );
 
                                 $hasil_ekspektasi = !empty($nilai_indikator)
@@ -249,13 +252,13 @@
 
                       <!-- FOOTER / TOMBOL SIMPAN -->
                       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2">
-                        <a href="<?= site_url('admin/renkin/detail_renkin_pegawai?id_pegawai=' . (int) $detail_pegawai->id_pegawai . '&tahun=' . (int) $tahun_renkin . '&id_validator=' . (int) $id_validator . '#perilaku'); ?>" class="btn btn-light btn-sm fw-semibold">
+                        <a href="<?= site_url('admin/renkin/detail_renkin_pegawai?id_pegawai=' . (int) $detail_pegawai->id_pegawai . '&tahun=' . (int) $tahun_renkin . '&id_validator=' . (int) $id_validator . '&tw_perilaku=' . $tw . '#perilaku'); ?>" class="btn btn-light btn-sm fw-semibold">
                           Kembali
                         </a>
 
                         <button type="submit" id="btn-simpan" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 shadow-sm">
                           <i data-lucide="save" style="width: 1rem; height: 1rem;"></i>
-                          <span>Simpan Penilaian Perilaku Tahunan</span>
+                          <span>Simpan Penilaian Perilaku <?= $tw === 0 ? 'Tahunan' : 'TW' . $tw; ?></span>
                         </button>
                       </div>
                     </form>

@@ -872,13 +872,16 @@ class Kinerja_model extends CI_Model
 		return $this->db->get()->result();
 	}
 
-	public function get_nilai_akhir_sikap_pegawai($id_pegawai, $periode, $jns_penilaian = null)
+	public function get_nilai_akhir_sikap_pegawai($id_pegawai, $periode, $jns_penilaian = null, $tw = null)
 	{
 		$this->db->select('ekspektasi_sesuai');
 		$this->db->where('id_pegawai', $id_pegawai);
 		$this->db->where('periode', $periode);
 		if ($jns_penilaian !== null) {
 			$this->db->where('jns_penilaian', $jns_penilaian);
+		}
+		if ($tw !== null) {
+			$this->db->where('tw', $tw);
 		}
 		$this->db->where_in('ekspektasi_sesuai', ['diatas', 'sesuai', 'dibawah']);
 		$penilaian = $this->db->get('ts_penilaian_sikap')->result();
@@ -911,26 +914,30 @@ class Kinerja_model extends CI_Model
 		return $rekap;
 	}
 
-	function get_nilai_indikator($id_pegawai, $id_indikator, $periode, $jns_penilaian = null){
+	function get_nilai_indikator($id_pegawai, $id_indikator, $periode, $jns_penilaian = null, $tw = null){
 		$this->db->where('id_pegawai', $id_pegawai);
 		$this->db->where('id_berakhlak', $id_indikator);
 		$this->db->where('periode', $periode);
 		if ($jns_penilaian !== null) {
 			$this->db->where('jns_penilaian', $jns_penilaian);
 		}
+		if ($tw !== null) {
+			$this->db->where('tw', $tw);
+		}
 		$qry = $this->db->get('ts_penilaian_sikap');
 		return $qry->row();
 	}
 
-	public function inisiasi_penilaian_sikap_tahunan($id_pegawai, $tahun, $id_penilai, $indikator)
+	public function inisiasi_penilaian_sikap_renkin($id_pegawai, $tahun, $id_penilai, $indikator, $tw)
 	{
+		$jns_penilaian = $tw === 0 ? 'tahunan' : 'triwulan';
 		if (empty($indikator)) {
-			log_message('error', 'Inisiasi penilaian sikap tahunan gagal: indikator BerAKHLAK tidak tersedia.');
+			log_message('error', 'Inisiasi penilaian sikap Renkin gagal: indikator BerAKHLAK tidak tersedia.');
 			return false;
 		}
 
 		if (!$this->db->trans_start()) {
-			log_message('error', 'Gagal memulai transaksi inisiasi penilaian sikap tahunan.');
+			log_message('error', 'Gagal memulai transaksi inisiasi penilaian sikap Renkin.');
 			return false;
 		}
 		if (!$this->db->query('SELECT id_pegawai FROM mst_pegawai WHERE id_pegawai = ? FOR UPDATE', array($id_pegawai))) {
@@ -940,7 +947,8 @@ class Kinerja_model extends CI_Model
 		$query = $this->db->select('id_berakhlak')
 			->where('id_pegawai', $id_pegawai)
 			->where('periode', (string) $tahun)
-			->where('jns_penilaian', 'tahunan')
+			->where('jns_penilaian', $jns_penilaian)
+			->where('tw', $tw)
 			->get('ts_penilaian_sikap');
 		if ($query === false) {
 			$this->db->trans_complete();
@@ -950,7 +958,7 @@ class Kinerja_model extends CI_Model
 		foreach ($query->result() as $row) {
 			if (isset($existing_ids[(string) $row->id_berakhlak])) {
 				$this->db->trans_rollback();
-				log_message('error', 'Inisiasi penilaian sikap tahunan gagal: indikator duplikat.');
+				log_message('error', 'Inisiasi penilaian sikap Renkin gagal: indikator duplikat.');
 				return false;
 			}
 			$existing_ids[(string) $row->id_berakhlak] = true;
@@ -963,11 +971,33 @@ class Kinerja_model extends CI_Model
 					'periode' => (string) $tahun,
 					'id_penilai' => $id_penilai,
 					'id_berakhlak' => $item->id,
-					'jns_penilaian' => 'tahunan',
+					'jns_penilaian' => $jns_penilaian,
+					'tw' => $tw,
 					'ekspektasi_sesuai' => 'inisiasi',
 					'status' => 0,
 					'catatan_pimpinan' => '',
 				));
+			}
+		}
+		$query = $this->db->select('id_berakhlak')
+			->where('id_pegawai', $id_pegawai)
+			->where('periode', (string) $tahun)
+			->where('jns_penilaian', $jns_penilaian)
+			->where('tw', $tw)
+			->get('ts_penilaian_sikap');
+		if ($query === false) {
+			$this->db->trans_complete();
+			return false;
+		}
+		$saved_ids = array();
+		foreach ($query->result() as $row) {
+			$saved_ids[(string) $row->id_berakhlak] = true;
+		}
+		foreach ($indikator as $item) {
+			if (!isset($saved_ids[(string) $item->id])) {
+				$this->db->trans_rollback();
+				log_message('error', 'Inisiasi penilaian sikap Renkin gagal: periode tidak tersimpan dengan benar.');
+				return false;
 			}
 		}
 		return $this->db->trans_complete();

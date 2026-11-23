@@ -329,6 +329,22 @@ class Renkin_model extends CI_Model{
             ->get()->result();
     }
 
+    public function getPerilakuRenkin($id_pegawai, $tahun, $tw, $dinilai_saja = false) {
+        $jns_penilaian = $tw === 0 ? 'tahunan' : 'triwulan';
+        $this->db->select('b.id, b.sub_kategori, b.panduan_perilaku, b.ekspektasi_pimpinan, s.ekspektasi_sesuai, s.catatan_pimpinan, s.catatan_pimpinan AS umpan_balik, s.status')
+            ->from('ts_penilaian_sikap s')
+            ->join('tbl_berakhlak b', 'b.id = s.id_berakhlak')
+            ->where('s.id_pegawai', $id_pegawai)
+            ->where('s.periode', (string) $tahun)
+            ->where('s.jns_penilaian', $jns_penilaian)
+            ->where('s.tw', $tw);
+        if ($dinilai_saja) {
+            $this->db->where('s.status', 1)
+                ->where_in('s.ekspektasi_sesuai', array('diatas', 'sesuai', 'dibawah'));
+        }
+        return $this->db->order_by('b.id', 'ASC')->get()->result();
+    }
+
     public function getRekapPredikat($id_pegawai, $tahun, $periode) {
         $query = $this->db->get_where('ts_rekap_predikat', [
             'id_pegawai' => $id_pegawai,

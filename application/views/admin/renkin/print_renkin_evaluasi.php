@@ -1,8 +1,22 @@
+<?php
+$pegawai = $detail_pegawai[0];
+$penilai = $validator[0] ?? null;
+$atasan = $atasan_penilai[0] ?? null;
+$rating_labels = ['diatas' => 'DI ATAS EKSPEKTASI', 'sesuai' => 'SESUAI EKSPEKTASI', 'dibawah' => 'DI BAWAH EKSPEKTASI'];
+$predikat_labels = ['SB' => 'SANGAT BAIK', 'B' => 'BAIK', 'BP' => 'BUTUH PERBAIKAN', 'K' => 'KURANG', 'KS' => 'SANGAT KURANG'];
+$kode_hasil = $rekap_evaluasi->rating_hasil_kerja ?? '';
+$kode_perilaku = $rekap_evaluasi->rating_perilaku_kerja ?? '';
+$kode_predikat = $rekap_evaluasi->predikat_kinerja ?? '';
+$rating_hasil = $rating_labels[$kode_hasil] ?? ($kode_hasil === '' ? 'Belum diisi' : 'Kode tidak dikenal: ' . $kode_hasil);
+$rating_perilaku = $rating_labels[$kode_perilaku] ?? ($kode_perilaku === '' ? 'Belum diisi' : 'Kode tidak dikenal: ' . $kode_perilaku);
+$predikat = $predikat_labels[$kode_predikat] ?? ($kode_predikat === '' ? 'Belum diisi' : 'Kode tidak dikenal: ' . $kode_predikat);
+$tanggal_cetak = format_full(date('Y-m-d'));
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Dokumen Evaluasi Kinerja Pegawai - Puskesmas Koja</title>
+  <title>Dokumen Evaluasi Kinerja Pegawai - <?= html_escape($pegawai->puskesmas ?: '-'); ?></title>
   <style>
     @page portrait-page {
       size: A4 portrait;
@@ -71,13 +85,6 @@
       font-size: 12px;
       line-height: 1.4;
       margin-bottom: 12px;
-    }
-
-    .garuda-logo {
-      width: 65px;
-      height: auto;
-      display: block;
-      margin: 0 auto 8px auto;
     }
 
     .meta-bar {
@@ -149,19 +156,18 @@
   <!-- HALAMAN 1: PORTRAIT -->
   <div class="page-portrait">
     <div class="header-title">
-      <img src="https://wikimedia.org" alt="Garuda" class="garuda-logo">
       DOKUMEN EVALUASI KINERJA PEGAWAI<br>
-      PERIODE : <?= $periode ?>
+      PERIODE : <?= html_escape($map_periode[$periode]['judul']) ?>
     </div>
 
     <table>
       <tr>
         <td colspan="4" style="border-bottom: none;">
           <div style="display: flex; justify-content: space-between;">
-            <div style="padding-top: 12px;">PUSKESMAS KOJA</div>
+            <div style="padding-top: 12px;"><?= html_escape($pegawai->puskesmas ?: '-'); ?></div>
             <div>
               PERIODE PENILAIAN :<br>
-              <?= $map_periode[$periode]['rentang'] ?>
+              <?= html_escape($map_periode[$periode]['rentang']) ?>
             </div>
           </div>
         </td>
@@ -175,27 +181,27 @@
       <tr>
         <td style="width: 210px;">NAMA</td>
         <td style="width: 15px;" class="text-center">:</td>
-        <td><?= $detail_pegawai[0]->nama ?></td>
+        <td><?= html_escape($pegawai->nama ?: '-'); ?></td>
       </tr>
       <tr>
         <td>NIP</td>
         <td class="text-center">:</td>
-        <td><?= $detail_pegawai[0]->nip ?></td>
+        <td><?= html_escape($pegawai->nip ?: '-'); ?></td>
       </tr>
       <tr>
         <td>PANGKAT/GOL. RUANG</td>
         <td class="text-center">:</td>
-        <td><?= $detail_pegawai[0]->golongan ?></td>
+        <td><?= html_escape($pegawai->golongan ?: '-'); ?></td>
       </tr>
       <tr>
         <td>JABATAN</td>
         <td class="text-center">:</td>
-        <td><?= $detail_pegawai[0]->jabatan ?></td>
+        <td><?= html_escape($pegawai->jabatan ?: '-'); ?></td>
       </tr>
       <tr>
         <td>UNIT KERJA</td>
         <td class="text-center">:</td>
-        <td><?= $detail_pegawai[0]->puskesmas ?></td>
+        <td><?= html_escape($pegawai->puskesmas ?: '-'); ?></td>
       </tr>
 
       <!-- 2. PEJABAT PENILAI KINERJA -->
@@ -206,27 +212,27 @@
       <tr>
         <td>NAMA</td>
         <td class="text-center">:</td>
-        <td><?= $validator[0]->nama ?></td>
+        <td><?= html_escape($penilai->nama ?? '-'); ?></td>
       </tr>
       <tr>
         <td>NIP</td>
         <td class="text-center">:</td>
-        <td><?= $validator[0]->nip ?></td>
+        <td><?= html_escape($penilai->nip ?? '-'); ?></td>
       </tr>
       <tr>
         <td>PANGKAT/GOL. RUANG</td>
         <td class="text-center">:</td>
-        <td><?= $validator[0]->golongan ?></td>
+        <td><?= html_escape(($penilai->golongan ?? '') ?: '-'); ?></td>
       </tr>
       <tr>
         <td>JABATAN</td>
         <td class="text-center">:</td>
-        <td><?= $validator[0]->jabatan ?></td>
+        <td><?= html_escape($penilai->jabatan ?? '-'); ?></td>
       </tr>
       <tr>
         <td>UNIT KERJA</td>
         <td class="text-center">:</td>
-        <td><?= $validator[0]->puskesmas ?></td>
+        <td><?= html_escape($penilai->puskesmas ?? '-'); ?></td>
       </tr>
 
       <!-- 3. ATASAN PEJABAT PENILAI KINERJA -->
@@ -237,27 +243,27 @@
       <tr>
         <td>NAMA</td>
         <td class="text-center">:</td>
-        <td>ANI RUSPITAWATI</td>
+        <td><?= html_escape($atasan->nama ?? '-'); ?></td>
       </tr>
       <tr>
         <td>NIP</td>
         <td class="text-center">:</td>
-        <td>196705081992122001</td>
+        <td><?= html_escape($atasan->nip ?? '-'); ?></td>
       </tr>
       <tr>
         <td>PANGKAT/GOL. RUANG</td>
         <td class="text-center">:</td>
-        <td>PEMBINA UTAMA MADYA/(IV/D)</td>
+        <td><?= html_escape(($atasan->golongan ?? '') ?: '-'); ?></td>
       </tr>
       <tr>
         <td>JABATAN</td>
         <td class="text-center">:</td>
-        <td>KEPALA DINAS</td>
+        <td><?= html_escape($atasan->jabatan ?? '-'); ?></td>
       </tr>
       <tr>
         <td>UNIT KERJA</td>
         <td class="text-center">:</td>
-        <td>DINAS KESEHATAN</td>
+        <td><?= html_escape($atasan->puskesmas ?? '-'); ?></td>
       </tr>
 
       <!-- 4. EVALUASI KINERJA -->
@@ -268,12 +274,12 @@
       <tr>
         <td>CAPAIAN KINERJA ORGANISASI</td>
         <td class="text-center">:</td>
-        <td>BAIK</td>
+        <td>Belum tersedia</td>
       </tr>
       <tr>
         <td>PREDIKAT KINERJA PEGAWAI</td>
         <td class="text-center">:</td>
-        <td>BAIK</td>
+        <td><?= html_escape($predikat); ?></td>
       </tr>
 
       <!-- 5. CATATAN/REKOMENDASI -->
@@ -284,27 +290,27 @@
       <tr>
         <td class="v-middle">MENTORING</td>
         <td class="text-center v-middle">:</td>
-        <td style="height: 36px;">Pertahankan yang telah baik, tingkatkan yang perlu diperbaiki</td>
+        <td style="height: 36px; white-space: pre-line;"><?= html_escape($rekap_evaluasi->catatan_mentoring ?? '') ?: '-'; ?></td>
       </tr>
     </table>
 
     <div class="ttd-grid-2">
       <div class="ttd-box">
-        Jakarta, 30 Juni 2026
+        Jakarta, <?= html_escape($tanggal_cetak); ?><br>
+        Pegawai yang dinilai
         <div class="ttd-space"></div>
-        MUH. SAEFUDDIN<br>
-        NIP 198512282020121006
+        <?= html_escape($pegawai->nama ?: '-'); ?><br>
+        NIP <?= html_escape($pegawai->nip ?: '-'); ?>
       </div>
       <div class="ttd-box">
-        Jakarta, 30 Juni 2026
+        Jakarta, <?= html_escape($tanggal_cetak); ?><br>
+        Pejabat penilai kinerja
         <div class="ttd-space"></div>
-        MURNIASI HUTAPEA<br>
-        NIP 197605072006042006
+        <?= html_escape($penilai->nama ?? '-'); ?><br>
+        NIP <?= html_escape($penilai->nip ?? '-'); ?>
       </div>
     </div>
   </div>
-
-  <!-- TEMPELKAN KODE BAGIAN 2 DI BAWAH BARIS INI -->
 
     <!-- =========================================================
        HALAMAN 2 - SELESAI: LANDSCAPE (EVALUASI HASIL KERJA)
@@ -314,12 +320,12 @@
       EVALUASI KINERJA PEGAWAI<br>
       PENDEKATAN HASIL KERJA KUANTITATIF<br>
       BAGI PEJABAT ADMINISTRASI DAN PEJABAT FUNGSIONAL<br><br>
-      PERIODE : TRIWULAN II
+      PERIODE : <?= html_escape($map_periode[$periode]['judul']); ?>
     </div>
 
     <div class="meta-bar">
-      <div>PUSKESMAS KOJA</div>
-      <div>PERIODE PENILAIAN : 1 April S.D. 30 Juni 2026</div>
+      <div><?= html_escape($pegawai->puskesmas ?: '-'); ?></div>
+      <div>PERIODE PENILAIAN : <?= html_escape($map_periode[$periode]['rentang']); ?></div>
     </div>
 
     <!-- TABEL IDENTITAS ATAS & GRAFIK POLA DISTRIBUSI (HALAMAN 2) -->
@@ -333,48 +339,48 @@
       <tr>
         <td class="text-center">1</td>
         <td style="width: 140px;">NAMA</td>
-        <td><?= $detail_pegawai[0]->nama ?></td>
+        <td><?= html_escape($pegawai->nama ?: '-'); ?></td>
         <td class="text-center">1</td>
         <td style="width: 140px;">NAMA</td>
-        <td>MURNIASI HUTAPEA</td>
+        <td><?= html_escape($penilai->nama ?? '-'); ?></td>
       </tr>
       <tr>
         <td class="text-center">2</td>
         <td>NIP</td>
-        <td><?= $detail_pegawai[0]->nip ?></td>
+        <td><?= html_escape($pegawai->nip ?: '-'); ?></td>
         <td class="text-center">2</td>
         <td>NIP</td>
-        <td>197605072006042006</td>
+        <td><?= html_escape($penilai->nip ?? '-'); ?></td>
       </tr>
       <tr>
         <td class="text-center">3</td>
         <td>PANGKAT/GOL. RUANG</td>
-        <td><?= $detail_pegawai[0]->golongan ?></td>
+        <td><?= html_escape($pegawai->golongan ?: '-'); ?></td>
         <td class="text-center">3</td>
         <td>PANGKAT/GOL. RUANG</td>
-        <td>PEMBINA/(IV/A)</td>
+        <td><?= html_escape(($penilai->golongan ?? '') ?: '-'); ?></td>
       </tr>
       <tr>
         <td class="text-center">4</td>
         <td>JABATAN</td>
-        <td><?= $detail_pegawai[0]->jabatan ?></td>
+        <td><?= html_escape($pegawai->jabatan ?: '-'); ?></td>
         <td class="text-center">4</td>
         <td>JABATAN</td>
-        <td>KEPALA SUKU DINAS</td>
+        <td><?= html_escape($penilai->jabatan ?? '-'); ?></td>
       </tr>
       <tr>
         <td class="text-center">5</td>
         <td>UNIT KERJA</td>
-        <td>PUSKESMAS KOJA</td>
+        <td><?= html_escape($pegawai->puskesmas ?: '-'); ?></td>
         <td class="text-center">5</td>
         <td>UNIT KERJA</td>
-        <td>SUKU DINAS KESEHATAN KOTA ADM. JAKARTA UTARA</td>
+        <td><?= html_escape($penilai->puskesmas ?? '-'); ?></td>
       </tr>
       <tr>
         <td colspan="6" class="bg-cyan">CAPAIAN KINERJA ORGANISASI*</td>
       </tr>
       <tr>
-        <td colspan="6">BAIK</td>
+        <td colspan="6">Belum tersedia</td>
       </tr>
       <tr>
         <td colspan="6" class="bg-cyan">POLA DISTRIBUSI :</td>
@@ -383,6 +389,10 @@
 
     <!-- GRAFIK SVG POLA DISTRIBUSI -->
     <div class="chart-container">
+      <?php if ($total_distribusi === 0): ?>
+        <p>Belum ada data predikat kinerja untuk periode ini.</p>
+      <?php else: ?>
+      <p>Distribusi predikat seluruh pegawai pada periode ini (<?= (int) $total_distribusi; ?> pegawai).</p>
       <svg width="100%" height="225" viewBox="0 0 850 225">
         <!-- Garis Bantu Horizontal Tipis (Grid) -->
         <line x1="60" y1="15" x2="820" y2="15" stroke="#e5e7eb" stroke-dasharray="3,3" stroke-width="1"/>
@@ -419,12 +429,6 @@
           <text x="750" y="184">Sangat Baik</text>
         </g>
 
-        <!-- GARIS MERAH: STANDAR KINERJA (KURVA IDEAL) -->
-        <polyline fill="none" stroke="#e05a5a" stroke-width="1.5" points="<?= $svg_polyline_merah; ?>" />
-        <?php foreach ($svg_titik_merah as $tm): ?>
-          <rect x="<?= $tm['x'] - 4; ?>" y="<?= $tm['y'] - 4; ?>" width="8" height="8" fill="#e05a5a"/>
-        <?php endforeach; ?>
-
         <!-- GARIS BIRU: DATA KINERJA (AKUMULASI RIIL PEGAWAI) -->
         <polyline fill="none" stroke="#3b4cca" stroke-width="1.8" points="<?= $svg_polyline_biru; ?>" />
         <?php foreach ($svg_titik_biru as $tb): ?>
@@ -432,17 +436,14 @@
         <?php endforeach; ?>
 
         <!-- Legenda Bawah -->
-        <g transform="translate(325, 198)">
-          <rect x="0" y="0" width="200" height="19" fill="#fff" stroke="#000" stroke-width="1"/>
-          <line x1="8" y1="9.5" x2="22" y2="9.5" stroke="#e05a5a" stroke-width="1.5"/>
-          <rect x="12" y="6.5" width="6" height="6" fill="#e05a5a"/>
-          <text x="27" y="13" font-size="9.5">STANDAR KINERJA</text>
-
-          <line x1="115" y1="9.5" x2="129" y2="9.5" stroke="#3b4cca" stroke-width="1.5"/>
-          <circle cx="122" cy="9.5" r="3" fill="#3b4cca"/>
-          <text x="134" y="13" font-size="9.5">DATA KINERJA</text>
+        <g transform="translate(360, 198)">
+          <line x1="0" y1="9.5" x2="14" y2="9.5" stroke="#3b4cca" stroke-width="1.5"/>
+          <circle cx="7" cy="9.5" r="3" fill="#3b4cca"/>
+          <text x="20" y="13" font-size="9.5">DATA KINERJA</text>
         </g>
       </svg>
+      <?php endif; ?>
+      <p>Standar kinerja belum tersedia karena capaian kinerja organisasi belum diisi.</p>
     </div>
 
 
@@ -481,23 +482,41 @@
       <tbody>
 
 
-             <?php
-                foreach ($list_renkin as $index => $renkin) {
-                ?>
-                <tr>
-                    <td class="text-center v-middle"><?php echo $index + 1; ?></td>
-                    <td><?php echo $renkin->renkin_atasan; ?></td>
-                    <td><?php echo $renkin->rencana_hasil_kerja; ?></td>
-                    <td>Kuantitas</td>
-                    <td><?php echo $renkin->indikator; ?></td>
-                    <td><?php echo $renkin->target_tahunan; ?> <?=$renkin->satuan; ?></td>
-                    <td>100 persen sesuai rata-rata capaian rencana aksi dan indikator</td>
-                    <td>Pimpinan : Terima kasih atas usaha yang sudah anda tunjukkan, dengan sebagian besar target indikator kinerja berhasil tercapai. Namun untuk beberapa indikator yang belum mencapai target, harus kita diskusikan Bersama untuk mengidentifikasi penyebabnya dan mencari solusinya</td>
-                </tr>
-                
-                <?php
+             <?php if (empty($list_renkin)): ?>
+                <tr><td colspan="8">Belum ada rencana hasil kerja untuk tahun ini.</td></tr>
+             <?php else: ?>
+             <?php foreach ($list_renkin as $index => $renkin):
+                $detail_periode = $detail_evaluasi[$renkin->id];
+                $catatan = [];
+                $jumlah_validasi = 0;
+                foreach ($detail_periode as $detail) {
+                    if ((int) $detail->status === 1) {
+                        $jumlah_validasi++;
+                    }
+                    if (isset($detail->catatan) && trim((string) $detail->catatan) !== '') {
+                        $catatan[] = getBulan((int) $detail->bulan) . ': ' . trim($detail->catatan);
+                    }
                 }
-                ?>
+             ?>
+                <tr>
+                    <td class="text-center v-middle"><?= $index + 1; ?></td>
+                    <td><?= html_escape($renkin->renkin_atasan ?: '-'); ?></td>
+                    <td><?= html_escape($renkin->rencana_hasil_kerja ?: '-'); ?></td>
+                    <td><?= html_escape(($renkin->aspek ?? '') ?: '-'); ?></td>
+                    <td><?= html_escape($renkin->indikator); ?></td>
+                    <td><?= $detail_periode ? html_escape($renkin->target_periode . ' ' . $renkin->satuan) : 'Belum tersedia'; ?></td>
+                    <td>
+                      <?php if ($detail_periode): ?>
+                        <?= html_escape($renkin->realisasi_periode . ' ' . $renkin->satuan); ?><br>
+                        <small>Validasi: <?= $jumlah_validasi; ?>/<?= count($detail_periode); ?> bulan</small>
+                      <?php else: ?>
+                        Belum tersedia
+                      <?php endif; ?>
+                    </td>
+                    <td style="white-space: pre-line;"><?= html_escape($catatan ? implode("\n", $catatan) : 'Belum tersedia'); ?></td>
+                </tr>
+             <?php endforeach; ?>
+             <?php endif; ?>
 
 
         <!-- B. KINERJA TAMBAHAN -->
@@ -513,16 +532,11 @@
           <td colspan="8" class="bg-cyan">RATING HASIL KERJA*</td>
         </tr>
         <tr>
-          <td colspan="8">SESUAI EKSPEKTASI</td>
+          <td colspan="8"><?= html_escape($rating_hasil); ?></td>
         </tr>
       </tbody>
     </table>
 
-
-    <?php
-
-//print_array($perilaku_tahunan);
-?>
 
       <!-- TABEL PERILAKU KERJA -->
         <table style="margin-top: 10px;">
@@ -538,9 +552,10 @@
                 </tr>
             </thead>
             <tbody>
-                <?php if (empty($perilaku_tahunan)): ?>
-                    <tr><td colspan="3">Belum ada data perilaku kerja untuk tahun ini.</td></tr>
-                <?php else: ?>
+                <?php if ($perilaku_belum_lengkap): ?>
+                    <tr><td colspan="4">Penilaian perilaku <?= html_escape($periode); ?> belum ada atau belum lengkap.</td></tr>
+                <?php endif; ?>
+                <?php if (!empty($perilaku_tahunan)): ?>
                     <?php foreach ($perilaku_tahunan as $index => $perilaku): ?>
                         <tr>
                             <td rowspan="2" class="text-center v-middle"><?= $index + 1 ?></td>
@@ -559,11 +574,41 @@
         </table>
 
 
+        <table>
 
-    <!-- =========================================================
-         HALAMAN 7 - 8: TABEL PERILAKU KERJA & TANDA TANGAN AKHIR
-         ========================================================= -->
+        <!-- RATING Perilaku kerja -->
+        <tr>
+          <td colspan="8" class="bg-cyan">RATING PERILAKU KERJA*</td>
+        </tr>
+        <tr>
+          <td colspan="8"><?= html_escape($rating_perilaku); ?></td>
+        </tr>
+    </table>
+     <table>
 
+        <!-- RATING Perilaku kerja -->
+        <tr>
+          <td colspan="8" class="bg-cyan">PREDIKAT KERJA PEGAWAI*</td>
+        </tr>
+        <tr>
+          <td colspan="8"><?= html_escape($predikat); ?></td>
+        </tr>
+    </table>
+
+
+
+    <div class="ttd-grid-2">
+      <div class="ttd-box"></div>
+      <div class="ttd-box">
+        Jakarta, <?= html_escape($tanggal_cetak); ?><br>
+        Pejabat penilai kinerja
+        <div class="ttd-space"></div>
+        <?= html_escape($penilai->nama ?? '-'); ?><br>
+        NIP <?= html_escape($penilai->nip ?? '-'); ?>
+      </div>
+    </div>
+
+  </div>
 
 </body>
 </html>

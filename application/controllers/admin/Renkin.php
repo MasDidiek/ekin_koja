@@ -57,13 +57,15 @@ class Renkin extends CI_Controller
 	function penilaian_perilaku_tahunan() {
 		$id_pegawai = $this->input->get('id_pegawai');
 		$tahun = $this->input->get('tahun');
+		$tw = $this->tw_penilaian_renkin($this->input->get('tw'));
+		$jns_penilaian = $tw === 0 ? 'tahunan' : 'triwulan';
 		$pegawai = $this->pegawai_penilaian_tahunan($id_pegawai, $tahun);
 		$id_validator = $pegawai[0]->id_validator;
 		$indikator = $this->Kinerja_model->getDataBerakhlak();
 
-		if (!$this->Kinerja_model->inisiasi_penilaian_sikap_tahunan($id_pegawai, $tahun, $id_validator, $indikator)) {
-			log_message('error', 'Gagal menginisiasi penilaian sikap tahunan pegawai ' . $id_pegawai . ' tahun ' . $tahun);
-			show_error('Gagal menginisiasi penilaian perilaku tahunan.', 500);
+		if (!$this->Kinerja_model->inisiasi_penilaian_sikap_renkin($id_pegawai, $tahun, $id_validator, $indikator, $tw)) {
+			log_message('error', 'Gagal menginisiasi penilaian sikap pegawai ' . $id_pegawai . ' tahun ' . $tahun . ' TW ' . $tw);
+			show_error('Gagal menginisiasi penilaian perilaku.', 500);
 		}
 
 		$data['pegawai'] = $pegawai;
@@ -72,7 +74,9 @@ class Renkin extends CI_Controller
 		$data['id_pegawai'] = $id_pegawai;
 		$data['id_validator'] = $id_validator;
 		$data['indikator'] = $indikator;
-		$data['rekap_penilaian_sikap'] = $this->Kinerja_model->get_nilai_akhir_sikap_pegawai($id_pegawai, $tahun, 'tahunan');
+		$data['tw'] = $tw;
+		$data['jns_penilaian'] = $jns_penilaian;
+		$data['rekap_penilaian_sikap'] = $this->Kinerja_model->get_nilai_akhir_sikap_pegawai($id_pegawai, $tahun, $jns_penilaian, $tw);
 
 		$this->load->view('penilaian_kinerja/penilaian_perilaku_tahunan', $data);
 	}
@@ -84,13 +88,19 @@ class Renkin extends CI_Controller
 
 		$id_pegawai = $this->input->post('id_pegawai', TRUE);
 		$tahun = $this->input->post('tahun', TRUE);
+		$tw_input = $this->input->post('tw', TRUE);
+		if ($tw_input === null || $tw_input === '') {
+			show_error('Periode penilaian perilaku wajib dipilih.', 400);
+		}
+		$tw = $this->tw_penilaian_renkin($tw_input);
+		$jns_penilaian = $tw === 0 ? 'tahunan' : 'triwulan';
 		$pegawai = $this->pegawai_penilaian_tahunan($id_pegawai, $tahun);
 		$id_validator = $pegawai[0]->id_validator;
 		$indikator = $this->Kinerja_model->getDataBerakhlak();
 		$ekspektasi = $this->input->post('ekspektasi', TRUE);
 		$catatan = $this->input->post('catatan');
 		$redirect = 'admin/renkin/penilaian_perilaku_tahunan?id_pegawai=' . $id_pegawai
-			. '&tahun=' . $tahun . '&id_validator=' . $id_validator;
+			. '&tahun=' . $tahun . '&id_validator=' . $id_validator . '&tw=' . $tw;
 
 		$valid = !empty($indikator) && is_array($ekspektasi) && count($ekspektasi) === count($indikator)
 			&& is_array($catatan) && count($catatan) === count($indikator);
@@ -112,28 +122,30 @@ class Renkin extends CI_Controller
 		}
 
 		if (!$this->db->trans_start()) {
-			log_message('error', 'Gagal memulai transaksi penilaian perilaku tahunan.');
-			show_error('Gagal menyimpan penilaian perilaku tahunan.', 500);
+			log_message('error', 'Gagal memulai transaksi penilaian perilaku Renkin.');
+			show_error('Gagal menyimpan penilaian perilaku.', 500);
 		}
 		if (!$this->db->query('SELECT id_pegawai FROM mst_pegawai WHERE id_pegawai = ? FOR UPDATE', array($id_pegawai))) {
 			$this->db->trans_complete();
-			log_message('error', 'Gagal mengunci data pegawai untuk penilaian perilaku tahunan.');
-			show_error('Gagal menyimpan penilaian perilaku tahunan.', 500);
+			log_message('error', 'Gagal mengunci data pegawai untuk penilaian perilaku Renkin.');
+			show_error('Gagal menyimpan penilaian perilaku.', 500);
 		}
 		foreach ($indikator as $item) {
 			$exists = $this->db->where('id_pegawai', $id_pegawai)
 				->where('periode', $tahun)
-				->where('jns_penilaian', 'tahunan')
+				->where('jns_penilaian', $jns_penilaian)
+				->where('tw', $tw)
 				->where('id_berakhlak', $item->id)
 				->count_all_results('ts_penilaian_sikap');
 			if ($exists !== 1) {
 				$this->db->trans_rollback();
-				log_message('error', 'Data penilaian sikap tahunan tidak ditemukan atau duplikat.');
-				show_error('Data penilaian perilaku tahunan tidak lengkap atau duplikat.', 500);
+				log_message('error', 'Data penilaian sikap Renkin tidak ditemukan atau duplikat.');
+				show_error('Data penilaian perilaku tidak lengkap atau duplikat.', 500);
 			}
 			$this->db->where('id_pegawai', $id_pegawai)
 				->where('periode', $tahun)
-				->where('jns_penilaian', 'tahunan')
+				->where('jns_penilaian', $jns_penilaian)
+				->where('tw', $tw)
 				->where('id_berakhlak', $item->id)
 				->update('ts_penilaian_sikap', array(
 					'ekspektasi_sesuai' => $ekspektasi[$item->id],
@@ -143,12 +155,22 @@ class Renkin extends CI_Controller
 				));
 		}
 		if (!$this->db->trans_complete()) {
-			log_message('error', 'Gagal menyimpan penilaian sikap tahunan pegawai ' . $id_pegawai . ' tahun ' . $tahun);
-			show_error('Gagal menyimpan penilaian perilaku tahunan.', 500);
+			log_message('error', 'Gagal menyimpan penilaian sikap pegawai ' . $id_pegawai . ' tahun ' . $tahun . ' TW ' . $tw);
+			show_error('Gagal menyimpan penilaian perilaku.', 500);
 		}
 
-		$this->session->set_flashdata('success', 'Penilaian perilaku tahunan berhasil disimpan.');
+		$this->session->set_flashdata('success', 'Penilaian perilaku ' . ($tw === 0 ? 'tahunan' : 'TW' . $tw) . ' berhasil disimpan.');
 		redirect($redirect);
+	}
+
+	private function tw_penilaian_renkin($tw) {
+		if ($tw === null || $tw === '') {
+			return 0;
+		}
+		if (!is_string($tw) || !in_array($tw, array('0', '1', '2', '3', '4'), true)) {
+			show_404();
+		}
+		return (int) $tw;
 	}
 
 	private function pegawai_penilaian_tahunan($id_pegawai, $tahun) {
@@ -191,7 +213,8 @@ class Renkin extends CI_Controller
 			&& (in_array((string) $this->session->userdata('usergroup'), array('0', '1', '2'), true)
 				|| (string) $data['detail_pegawai'][0]->id_validator === (string) $this->session->userdata('id_pegawai'));
 		if ($data['can_access_perilaku']) {
-			$data['perilaku_tahunan'] = $this->rm->getPerilakuTahunan($id_pegawai, $tahun);
+			$data['tw_perilaku'] = $this->tw_penilaian_renkin($this->input->get('tw_perilaku'));
+			$data['perilaku_renkin'] = $this->rm->getPerilakuRenkin($id_pegawai, $tahun, $data['tw_perilaku']);
 			$periode = $this->input->get('periode');
 			if ($periode === null || $periode === '') {
 				$periode = 'TAHUNAN';
@@ -221,9 +244,10 @@ class Renkin extends CI_Controller
 		if (!in_array($periode, array('TW1', 'TW2', 'TW3', 'TW4', 'TAHUNAN'), true)) {
 			show_404();
 		}
+		$tw_perilaku = $this->tw_penilaian_renkin($this->input->post('tw_perilaku', TRUE));
 		$redirect = 'admin/renkin/detail_renkin_pegawai?id_pegawai=' . (int) $id_pegawai
 			. '&tahun=' . (int) $tahun . '&id_validator=' . (int) $pegawai[0]->id_validator
-			. '&periode=' . $periode . '#rating';
+			. '&periode=' . $periode . '&tw_perilaku=' . $tw_perilaku . '#rating';
 		$data = array(
 			'rating_hasil_kerja' => $this->input->post('rating_hasil_kerja', TRUE),
 			'rating_perilaku_kerja' => $this->input->post('rating_perilaku_kerja', TRUE),
@@ -251,7 +275,7 @@ class Renkin extends CI_Controller
 			$this->session->set_flashdata('rating_error', 'Gagal menyimpan rating kinerja. Silakan coba kembali.');
 			$this->session->set_flashdata('rating_input', $data);
 		} else {
-			$this->session->set_flashdata('rating_success', 'Rating kinerja berhasil disimpan.');
+			$this->session->set_flashdata('rating_success', 'Rating kinerja ' . ($periode === 'TAHUNAN' ? 'tahunan' : $periode) . ' berhasil disimpan.');
 		}
 		redirect($redirect);
 	}
@@ -330,7 +354,14 @@ class Renkin extends CI_Controller
 		$tahun = (int) $this->input->get('tahun');
 		$jns = $this->input->get('jns');
 
-		$periode    = strtoupper(trim($this->input->get('periode') ?? 'TAHUNAN'));
+		$periode_input = $this->input->get('periode');
+		if ($periode_input !== null && !is_string($periode_input)) {
+			show_404();
+		}
+		$periode = strtoupper(trim($periode_input ?? 'TAHUNAN'));
+		if (!in_array($periode, array('TW1', 'TW2', 'TW3', 'TW4', 'TAHUNAN'), true)) {
+			show_404();
+		}
 
 			// Pemetaan periode ke rentang bulan & label dokumen
 			$map_periode = [
@@ -395,33 +426,9 @@ class Renkin extends CI_Controller
 			];
 		}
 
-		// 3. Kurva Ideal untuk Garis Merah (STANDAR KINERJA) berdasarkan Capaian Kinerja Organisasi
-		// Default: Capaian Organisasi = 'BAIK' (4%, 9%, 17%, 52%, 17%)
-		$capaian_org = strtoupper($rekap_predikat['capaian_organisasi'] ?? 'BAIK');
-		$standar_persen = match ($capaian_org) {
-			'ISTIMEWA'        => ['KS' => 2,  'K' => 4,  'BP' => 10, 'B' => 24, 'SB' => 60],
-			'BAIK'            => ['KS' => 4,  'K' => 9,  'BP' => 17, 'B' => 52, 'SB' => 17],
-			'BUTUH PERBAIKAN' => ['KS' => 5,  'K' => 15, 'BP' => 50, 'B' => 20, 'SB' => 10],
-			'KURANG'          => ['KS' => 15, 'K' => 50, 'BP' => 20, 'B' => 10, 'SB' => 5],
-			'SANGAT KURANG'   => ['KS' => 55, 'K' => 25, 'BP' => 10, 'B' => 7,  'SB' => 3],
-			default           => ['KS' => 4,  'K' => 9,  'BP' => 17, 'B' => 52, 'SB' => 17],
-		};
-
-		$points_merah = [];
-		$titik_merah  = [];
-
-		foreach ($x_posisi as $kode => $x) {
-			$p_merah = $standar_persen[$kode];
-			$y_merah = round(165 - ($p_merah * 1.5), 1);
-
-			$points_merah[] = "{$x},{$y_merah}";
-			$titik_merah[]  = ['x' => $x, 'y' => $y_merah];
-		}
-
 		$data['svg_polyline_biru']  = implode(' ', $points_biru);
 		$data['svg_titik_biru']     = $titik_biru;
-		$data['svg_polyline_merah'] = implode(' ', $points_merah);
-		$data['svg_titik_merah']    = $titik_merah;
+		$data['total_distribusi'] = $total_pegawai;
 
 
 
@@ -434,9 +441,49 @@ class Renkin extends CI_Controller
 		$data['tahun_akhir'] = max(date('Y') + 1, $tahun);
 		$data['list_renkin'] = $this->rm->getDataRenkinPegawai($id_pegawai, $tahun, $periode);
 
-		$data['perilaku_tahunan'] = $this->rm->getPerilakuKerjaPegawai($id_pegawai, $tahun, $periode);
+		if ($jns === 'evaluasi') {
+			$data['rekap_evaluasi'] = $this->rm->getRekapPredikat($id_pegawai, $tahun, $periode);
+			if (!empty($data['rekap_evaluasi']->id_pejabat_penilai)) {
+				$id_validator = $data['rekap_evaluasi']->id_pejabat_penilai;
+			}
+			$data['detail_evaluasi'] = array();
+			foreach ($data['list_renkin'] as $renkin) {
+				$data['detail_evaluasi'][$renkin->id] = array();
+				foreach ($this->rm->getRenkinDetail($renkin->id) as $detail) {
+					if (in_array((int) $detail->bulan, $map_periode[$periode]['bulan'], true)) {
+						$data['detail_evaluasi'][$renkin->id][] = $detail;
+					}
+				}
+			}
+			$tw = $periode === 'TAHUNAN' ? 0 : (int) substr($periode, 2);
+			$nilai_perilaku = array();
+			foreach ($this->rm->getPerilakuRenkin($id_pegawai, $tahun, $tw, true) as $nilai) {
+				if (isset($nilai_perilaku[$nilai->id])) {
+					log_message('error', 'Penilaian perilaku duplikat untuk pegawai ' . $id_pegawai . ', tahun ' . $tahun . ', TW ' . $tw);
+					show_error('Penilaian perilaku periode ini duplikat.', 500);
+				}
+				$nilai_perilaku[$nilai->id] = $nilai;
+			}
+			$data['perilaku_tahunan'] = $this->Kinerja_model->getDataBerakhlak();
+			$data['perilaku_belum_lengkap'] = empty($data['perilaku_tahunan']);
+			foreach ($data['perilaku_tahunan'] as $indikator) {
+				if (isset($nilai_perilaku[$indikator->id])) {
+					$indikator->umpan_balik = $nilai_perilaku[$indikator->id]->umpan_balik;
+				} else {
+					$indikator->umpan_balik = 'Belum dinilai';
+					$data['perilaku_belum_lengkap'] = true;
+				}
+			}
+		} else {
+			$data['perilaku_tahunan'] = $this->rm->getPerilakuKerjaPegawai($id_pegawai, $tahun, $periode);
+		}
 		$data['lampiran_renkin'] = $this->rm->getLampiranRenkin($id_pegawai, $tahun);
-		$data['validator'] =  $this->Pegawai_model->getDetailPegawai($id_validator);
+		$data['validator'] = !empty($id_validator) ? $this->Pegawai_model->getDetailPegawai($id_validator) : array();
+		if ($jns === 'evaluasi') {
+			$id_atasan_penilai = $data['validator'][0]->id_validator ?? null;
+			$data['atasan_penilai'] = !empty($id_atasan_penilai) && (string) $id_atasan_penilai !== (string) $id_validator
+				? $this->Pegawai_model->getDetailPegawai($id_atasan_penilai) : array();
+		}
 		$data['id_pegawai'] = $id_pegawai;
 		$data['id_validator'] = $id_validator;
 		$data['map_periode'] = $map_periode;

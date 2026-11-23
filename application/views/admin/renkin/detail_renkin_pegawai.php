@@ -208,19 +208,27 @@
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <h5 class="mb-0">Penilaian Perilaku</h5>
                     <?php if ($can_access_perilaku): ?>
-                      <a href="<?= site_url('admin/renkin/penilaian_perilaku_tahunan?' . $query); ?>" class="btn btn-info btn-sm">Penilaian Perilaku</a>
+                      <a href="<?= site_url('admin/renkin/penilaian_perilaku_tahunan?' . $query . '&tw=' . $tw_perilaku); ?>" class="btn btn-info btn-sm">Nilai <?= $tw_perilaku === 0 ? 'Tahunan' : 'TW' . $tw_perilaku; ?></a>
                     <?php endif; ?>
                   </div>
                   <?php if (!$can_access_perilaku): ?>
                     <div class="alert alert-warning">Penilaian perilaku tidak tersedia untuk akun ini atau pegawai belum memiliki atasan penilai.</div>
-                  <?php elseif (empty($perilaku_tahunan)): ?>
-                    <div class="alert alert-light border">Belum ada data penilaian perilaku tahunan.</div>
                   <?php else: ?>
+                    <nav class="nav nav-pills flex-wrap gap-2 mb-3" aria-label="Periode penilaian perilaku">
+                      <?php foreach ([1 => 'TW1', 2 => 'TW2', 3 => 'TW3', 4 => 'TW4', 0 => 'Tahunan'] as $tw => $label_periode): ?>
+                        <a class="nav-link <?= $tw_perilaku === $tw ? 'active' : ''; ?>"
+                           <?= $tw_perilaku === $tw ? 'aria-current="page"' : ''; ?>
+                           href="<?= site_url('admin/renkin/detail_renkin_pegawai?' . $query . '&periode=' . $periode_rating . '&tw_perilaku=' . $tw . '#perilaku'); ?>"><?= $label_periode; ?></a>
+                      <?php endforeach; ?>
+                    </nav>
+                    <?php if (empty($perilaku_renkin)): ?>
+                      <div class="alert alert-light border">Belum ada data penilaian perilaku <?= $tw_perilaku === 0 ? 'tahunan' : 'TW' . $tw_perilaku; ?>.</div>
+                    <?php else: ?>
                     <div class="table-responsive">
                       <table class="table align-middle">
                         <thead><tr><th>Nilai Dasar</th><th>Panduan dan Ekspektasi</th><th>Penilaian</th><th>Umpan Balik</th></tr></thead>
                         <tbody>
-                          <?php foreach ($perilaku_tahunan as $perilaku): ?>
+                          <?php foreach ($perilaku_renkin as $perilaku): ?>
                             <?php
                               $rating = ['diatas' => 'Di atas ekspektasi', 'sesuai' => 'Sesuai ekspektasi', 'dibawah' => 'Di bawah ekspektasi'];
                               $label = (int) $perilaku->status === 0 ? 'Belum dinilai' : ($rating[$perilaku->ekspektasi_sesuai] ?? 'Belum dinilai');
@@ -235,6 +243,7 @@
                         </tbody>
                       </table>
                     </div>
+                    <?php endif; ?>
                   <?php endif; ?>
                 </div>
 
@@ -287,25 +296,23 @@
                     ?>
                     <?php if ($rating_success): ?><div class="alert alert-success" role="alert"><?= html_escape($rating_success); ?></div><?php endif; ?>
                     <?php if ($rating_error): ?><div class="alert alert-danger" role="alert"><?= html_escape($rating_error); ?></div><?php endif; ?>
-                    <form action="<?= site_url('admin/renkin/detail_renkin_pegawai'); ?>#rating" method="get" class="d-flex flex-wrap align-items-end gap-2 mb-4">
-                      <input type="hidden" name="id_pegawai" value="<?= (int) $id_pegawai; ?>">
-                      <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin; ?>">
-                      <input type="hidden" name="id_validator" value="<?= (int) $id_validator; ?>">
-                      <div>
-                        <label for="periode-rating" class="form-label">Periode</label>
-                        <select id="periode-rating" name="periode" class="form-select">
-                          <?php foreach (['TW1' => 'Triwulan 1', 'TW2' => 'Triwulan 2', 'TW3' => 'Triwulan 3', 'TW4' => 'Triwulan 4', 'TAHUNAN' => 'Tahunan'] as $key => $label): ?>
-                            <option value="<?= $key; ?>" <?= $periode_rating === $key ? 'selected' : ''; ?>><?= $label; ?></option>
-                          <?php endforeach; ?>
-                        </select>
-                      </div>
-                      <button type="submit" class="btn btn-outline-primary">Tampilkan</button>
-                    </form>
+                    <nav class="nav nav-pills flex-wrap gap-2 mb-3" aria-label="Periode rating kinerja">
+                      <?php foreach (['TW1' => 'TW1', 'TW2' => 'TW2', 'TW3' => 'TW3', 'TW4' => 'TW4', 'TAHUNAN' => 'Tahunan'] as $key => $label): ?>
+                        <a class="nav-link <?= $periode_rating === $key ? 'active' : ''; ?>"
+                           <?= $periode_rating === $key ? 'aria-current="page"' : ''; ?>
+                           href="<?= site_url('admin/renkin/detail_renkin_pegawai?' . $query . '&periode=' . $key . '&tw_perilaku=' . $tw_perilaku . '#rating'); ?>"><?= $label; ?></a>
+                      <?php endforeach; ?>
+                    </nav>
+                    <p class="text-muted">Periode rating: <?= $periode_rating === 'TAHUNAN' ? 'Tahunan' : html_escape($periode_rating); ?> <?= (int) $tahun_renkin; ?></p>
+                    <?php if (!$rekap_predikat && !$rating_input): ?>
+                      <div class="alert alert-light border">Belum ada rating kinerja untuk periode ini.</div>
+                    <?php endif; ?>
                     <form action="<?= site_url('admin/renkin/simpan_rating_kinerja'); ?>" method="post">
                       <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
                       <input type="hidden" name="id_pegawai" value="<?= (int) $id_pegawai; ?>">
                       <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin; ?>">
                       <input type="hidden" name="periode" value="<?= html_escape($periode_rating); ?>">
+                      <input type="hidden" name="tw_perilaku" value="<?= $tw_perilaku; ?>">
                       <div class="row g-3">
                         <?php foreach (['rating_hasil_kerja' => 'Rating Hasil Kerja', 'rating_perilaku_kerja' => 'Rating Perilaku Kerja'] as $field => $label): ?>
                           <div class="col-md-6">
@@ -331,7 +338,7 @@
                           <label for="catatan_mentoring" class="form-label">Catatan Mentoring</label>
                           <textarea class="form-control" id="catatan_mentoring" name="catatan_mentoring" rows="4"><?= html_escape($rating_values['catatan_mentoring']); ?></textarea>
                         </div>
-                        <div class="col-12"><button type="submit" class="btn btn-primary">Simpan Rating Kinerja</button></div>
+                        <div class="col-12"><button type="submit" class="btn btn-primary">Simpan Rating <?= $periode_rating === 'TAHUNAN' ? 'Tahunan' : html_escape($periode_rating); ?></button></div>
                       </div>
                     </form>
                   <?php endif; ?>
