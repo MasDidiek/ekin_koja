@@ -236,8 +236,12 @@
                               <?php
                                 $detail_by_month = array();
                                 $status_target_renkin = $row->status;
+                                $has_realisasi = false;
                                 foreach ($this->rm->getRenkinDetail($row->id) as $detail) {
                                     $detail_by_month[(int) $detail->bulan] = $detail;
+                                    if ((float) $detail->realisasi != 0 || (float) $detail->validasi != 0 || (int) $detail->status !== 0) {
+                                      $has_realisasi = true;
+                                    }
                                 }
 
                                 $monthly_targets = array();
@@ -271,6 +275,7 @@
                                           <?= htmlspecialchars(isset($row->renkin_atasan) && $row->renkin_atasan !== '' ? $row->renkin_atasan : 'Belum diisi', ENT_QUOTES, 'UTF-8') ?>
                                         </span>
                                       </div>
+                                      
                                     </div>
 
                                     <!-- Kanan: Status Persetujuan & Tombol Edit -->
@@ -288,6 +293,9 @@
                                                 data-target-bulanan="<?= escape(json_encode($monthly_targets)) ?>">
                                           <i class="fas fa-sliders-h me-1"></i> Edit Target
                                         </button>
+
+
+
                                       <?php elseif ($status_target_renkin == 2): ?>
                                         <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
                                           <i class="fas fa-check-circle me-1"></i> Target Renkin Disetujui
@@ -318,6 +326,17 @@
                                               data-id="<?= (int) $row->id ?>">
                                         <i class="fas fa-edit me-1"></i> Input Renkin Atasan
                                       </button>
+
+                                      <?php if (in_array((int) $status_target_renkin, [Renkin_model::STATUS_DRAFT, Renkin_model::STATUS_REVISI], true) && !$has_realisasi): ?>
+                                        <button type="button"
+                                              class="btn btn-outline-danger btn-sm"
+                                              data-bs-toggle="modal" 
+                                              data-bs-target="#modalHapusIndikatorRenkin" 
+                                              data-id="<?= (int) $row->id ?>"
+                                              data-indikator="<?= htmlspecialchars($row->indikator, ENT_QUOTES, 'UTF-8') ?>">
+                                        <i class="fas fa-trash me-1"></i> Hapus Indikator
+                                      </button>
+                                      <?php endif; ?>
                                     </div>
 
                                   </div>
@@ -598,6 +617,30 @@
               </div>
             </div>
             <?php endif; ?>
+
+            <div class="modal fade" id="modalHapusIndikatorRenkin" tabindex="-1" aria-labelledby="modalHapusIndikatorRenkinLabel" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <form action="<?= site_url('kinerja/hapus_indikator_renkin') ?>" method="post">
+                    <input type="hidden" name="id_renkin" id="hapus-renkin-id">
+                    <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin ?>">
+                    <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                    <div class="modal-header">
+                      <h5 class="modal-title" id="modalHapusIndikatorRenkinLabel">Hapus Indikator Renkin</h5>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                      <p>Hapus indikator <strong id="hapus-renkin-indikator"></strong>?</p>
+                      <p class="mb-0 text-muted">Target bulanan indikator ini juga akan dihapus. Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                      <button type="submit" class="btn btn-danger">Hapus Indikator</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
 
             <div class="modal fade" id="modalInputRenkinAtasan" tabindex="-1" aria-labelledby="modalInputRenkinAtasanLabel" aria-hidden="true">
               <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -880,6 +923,11 @@
             item.remove();
           }
         });
+
+          document.getElementById('modalHapusIndikatorRenkin').addEventListener('show.bs.modal', function(event) {
+            document.getElementById('hapus-renkin-id').value = event.relatedTarget.dataset.id;
+            document.getElementById('hapus-renkin-indikator').textContent = event.relatedTarget.dataset.indikator;
+          });
 
           $('.input-renkin-atasan').on('click', function() {
                 var renkinId = $(this).data('id');

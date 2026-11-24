@@ -497,6 +497,61 @@ class Renkin_model extends CI_Model{
         return ['success' => true, 'message' => count($indikator_list) . ' indikator berhasil dibuat.'];
     }
 
+    public function hapusIndikatorRenkin($id_renkin, $id_pegawai, $tahun) {
+        if (!$this->db->trans_begin()) {
+            return ['success' => false, 'message' => 'Transaksi penghapusan gagal dimulai.'];
+        }
+
+        $query = $this->db->query(
+            'SELECT id, status FROM ts_renkin WHERE id = ? AND id_pegawai = ? AND tahun = ? FOR UPDATE',
+            [$id_renkin, $id_pegawai, $tahun]
+        );
+        if (!$query) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Indikator gagal diperiksa.'];
+        }
+        $renkin = $query->row();
+        if (!$renkin) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Indikator Renkin tidak ditemukan.'];
+        }
+        if (!in_array((int) $renkin->status, [self::STATUS_DRAFT, self::STATUS_REVISI], true)) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Indikator tidak dapat dihapus karena target sudah dikunci.'];
+        }
+
+        $detail = $this->db->query(
+            'SELECT realisasi, validasi, status FROM ts_renkin_detail WHERE id_renkin = ? FOR UPDATE',
+            [$id_renkin]
+        );
+        if (!$detail) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Detail Renkin gagal diperiksa.'];
+        }
+        foreach ($detail->result() as $row) {
+            if ((float) $row->realisasi != 0 || (float) $row->validasi != 0 || (int) $row->status !== 0) {
+                $this->db->trans_rollback();
+                return ['success' => false, 'message' => 'Indikator tidak dapat dihapus karena sudah memiliki realisasi atau validasi.'];
+            }
+        }
+
+        $detail_deleted = $this->db->where('id_renkin', $id_renkin)->delete('ts_renkin_detail');
+        $renkin_deleted = $this->db->where('id', $id_renkin)
+            ->where('id_pegawai', $id_pegawai)
+            ->where('tahun', $tahun)
+            ->where_in('status', [self::STATUS_DRAFT, self::STATUS_REVISI])
+            ->delete('ts_renkin');
+        if (!$detail_deleted || !$renkin_deleted || $this->db->affected_rows() !== 1 || !$this->db->trans_status()) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Indikator gagal dihapus. Silakan coba kembali.'];
+        }
+        if (!$this->db->trans_commit()) {
+            $this->db->trans_rollback();
+            return ['success' => false, 'message' => 'Penghapusan indikator gagal disimpan.'];
+        }
+        return ['success' => true, 'message' => 'Indikator Renkin berhasil dihapus.'];
+    }
+
     function getRenkinDetail($id_renkin){
         return $this->db->get_where('ts_renkin_detail', ['id_renkin' => $id_renkin])->result();
     }

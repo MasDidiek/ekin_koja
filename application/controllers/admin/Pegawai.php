@@ -410,15 +410,19 @@ class Pegawai extends CI_Controller
 		// redirect('admin/pegawai/detail_pegawai/' . $id_pegawai);
 	}
 
-	function reset_password($id_pegawai)
+	public function reset_password()
 	{
+		$id_pegawai = $this->input->post('id_pegawai');
+		$pass = $this->input->post('password');
 
-		$pass = 123456;
-		$new_pass = md5($pass);
-		$this->db->where('id_pegawai', $id_pegawai);
-		$this->db->set('password', $new_pass);
-		$this->db->update('mst_pegawai');
-		$pesan =  createMessageInfo('Password berhasil direset');
+		if (empty($id_pegawai) || $pass === NULL || $pass === '') {
+			$this->session->set_flashdata('message', createMessageInfo('ID pegawai dan password wajib diisi.'));
+			redirect('admin/pegawai/detail_pegawai/' . $id_pegawai);
+			return;
+		}
+
+		$updated = $this->db->update('mst_pegawai', ['password' => $pass], ['id_pegawai' => $id_pegawai]);
+		$pesan = createMessageInfo($updated ? 'Password berhasil direset' : 'Gagal mereset password.');
 		$this->session->set_flashdata('message', $pesan);
 		redirect('admin/pegawai/detail_pegawai/' . $id_pegawai);
 	}

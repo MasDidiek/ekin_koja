@@ -340,7 +340,7 @@ class Kinerja extends CI_Controller
 		}
 
 		echo '<script>
-				
+
 				$(".list-indikator").click(function(){
 					$("#ajaxlist_indikator").hide();
 					var data_indikator = $(this).attr("id");
@@ -368,13 +368,13 @@ class Kinerja extends CI_Controller
 		}
 
 		echo '<script>
-				
+
 				$(".list-keterangan").click(function(){
 					$("#list_keterangan").hide();
 					var keterangan = $(this).attr("id");
-		
+
 					$("#keterangan").val(keterangan);
-				
+
 
 				});
 
@@ -397,7 +397,7 @@ class Kinerja extends CI_Controller
 		}
 
 		echo '<script>
-				
+
 				$(".list-aktifitas").click(function(){
 					$("#ajaxlist_aktifitas").hide();
 					var data_aktifitas = $(this).attr("id");
@@ -431,7 +431,7 @@ class Kinerja extends CI_Controller
 		}
 
 		echo '<script>
-				
+
 				$(".list-aktifitas").click(function(){
 					$("#ajaxlist_aktifitas").hide();
 					var data_aktifitas = $(this).attr("id");
@@ -690,6 +690,18 @@ class Kinerja extends CI_Controller
 		]);
 	}
 
+//
+// 	function jumlahPegawai($jns_pegawai=''){
+//
+// 	    $sql = "SELECT id_pegawai FROM mst_pegawai WHERE jns_pegawai = 'non_pns'";
+// 		$qry = $this->db->query($sql);
+// 		$row = $qry->num_rows();
+//
+// 		echo $row;
+// 	}
+
+
+
 	function capaian()
 	{
 
@@ -713,12 +725,31 @@ class Kinerja extends CI_Controller
 
 
 		$data['detail_pegawai']   = $this->Pegawai_model->getDetailPegawai($id_pegawai);
-		$data['dataRekap'] = $this->Presensi_model->getRekapAbsensiPegawai($id_pegawai, $periode);
-		$data['rekapTKD'] = $this->Laporan_model->getRekapTKDPegawai($nip, $periode);
+		$data['rekap_capaian'] = $this->Kinerja_model->getRekapCapaianPegawai($nip, $tahun);
+	//	$data['rekapTKD'] = $this->Laporan_model->getRekapTKDPegawai($nip, $periode);
 
-		$data['master_cuti'] = $this->Master_model->getlistCuti();
+	//	$data['master_cuti'] = $this->Master_model->getlistCuti();
 		$this->load->view('kinerja/capaian_kinerja', $data);
 	}
+
+	function detail_capaian($id_rekap){
+
+    	$id_pegawai = $this->session->userdata('id_pegawai');
+
+    	if (!is_numeric($id_rekap) || (int) $id_rekap <= 0) {
+    		show_404();
+    	}
+
+    	$data['detail_pegawai'] = $this->Pegawai_model->getDetailPegawai($id_pegawai);
+    	$data['detail_capaian'] = $this->Kinerja_model->getDetailCapaianPegawai((int) $id_rekap, $id_pegawai);
+
+	if (empty($data['detail_capaian'])) {
+		show_404();
+	}
+
+	$this->load->view('kinerja/detail_capaian', $data);
+	}
+
 
 	function renkin()
 	{
@@ -792,9 +823,9 @@ class Kinerja extends CI_Controller
 		$this->session->set_flashdata('message', '<div class="alert alert-' . $type . '">' . html_escape($result['message']) . '</div>');
 		redirect('kinerja/renkin?tahun=' . (int) $tahun . '#lampiran');
 	}
-	
+
 	function input_renkin_atasan(){
-		$id_renkin = (int) $this->input->post('id_renkin');	
+		$id_renkin = (int) $this->input->post('id_renkin');
 		$renkin_atasan = $this->input->post('renkin_atasan');
 		$rencana_hasil = $this->input->post('rencana_hasil');
 
@@ -828,6 +859,28 @@ class Kinerja extends CI_Controller
 			$result = $this->rm->tambahIndikatorRenkin($this->session->userdata('id_pegawai'), $tahun, (int) $indikator_input, (int) $target_input);
 		}
 		$type = $result['success'] ? 'success' : 'warning';
+		$this->session->set_flashdata('message', '<div class="alert alert-' . $type . '">' . html_escape($result['message']) . '</div>');
+		redirect('kinerja/renkin?tahun=' . $tahun . '#kinerja-utama');
+	}
+
+	function hapus_indikator_renkin()
+	{
+		if ($this->input->method(TRUE) !== 'POST') {
+			show_404();
+		}
+
+		$tahun_input = $this->input->post('tahun');
+		$id_input = $this->input->post('id_renkin');
+		if (!is_string($tahun_input) || !preg_match('/^[0-9]{4}$/', $tahun_input) || (int) $tahun_input < 2001 || (int) $tahun_input > 2100) {
+			show_error('Tahun Renkin tidak valid.', 400);
+		}
+		$tahun = (int) $tahun_input;
+		if (!is_string($id_input) || !ctype_digit($id_input) || (int) $id_input <= 0) {
+			$result = ['success' => false, 'message' => 'Indikator Renkin tidak valid.'];
+		} else {
+			$result = $this->rm->hapusIndikatorRenkin((int) $id_input, $this->session->userdata('id_pegawai'), $tahun);
+		}
+		$type = $result['success'] ? 'success' : 'danger';
 		$this->session->set_flashdata('message', '<div class="alert alert-' . $type . '">' . html_escape($result['message']) . '</div>');
 		redirect('kinerja/renkin?tahun=' . $tahun . '#kinerja-utama');
 	}
@@ -967,9 +1020,9 @@ class Kinerja extends CI_Controller
 			$this->session->set_flashdata('status', 'gagal');
 			$this->session->set_flashdata('pesan', 'Gagal memperbarui data realisasi.');
 		}
-		
+
 		// Alihkan kembali ke halaman form (sesuaikan URL-nya)
-		redirect('kinerja/renkin'); 
+		redirect('kinerja/renkin');
 	}
 
 }

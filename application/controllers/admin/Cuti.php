@@ -154,6 +154,29 @@ class Cuti extends CI_Controller
     }
 
 
+    
+    function updateHakCuti()
+    {
+        $id_pegawai = $this->input->post('id_pegawai');
+        $tahun = $this->input->post('tahun');
+        $field = $this->input->post('field'); //kolom
+        $jumlah = $this->input->post('value'); //jumlah yg diinput
+
+        $this->db->where('id_pegawai', $id_pegawai);
+        $this->db->where('tahun', $tahun);
+        $this->db->set($field, $jumlah);
+        $update = $this->db->update('ts_hak_cuti_pegawai');
+        //redirect('admin/cuti/info_detail/' . $id_pegawai);
+
+        if($update) {
+            $return = ['success' => true, 'message' => 'Hak cuti berhasil diperbarui'];
+        } else {
+            $return = ['success' => false, 'message' => 'Gagal memperbarui hak cuti'];
+        }
+        echo json_encode($return);
+    }
+
+
     public function updateHakCutiBersama()
     {
         $id_pegawai      = $this->input->post("id_pegawai");

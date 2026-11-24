@@ -154,30 +154,31 @@
               <div class="row">
                  <!-- Tombol Load List Pegawai di Kanan -->
                     <?php if (empty($list_penilaian)): ?>
-                    <div>
+                    <div class="px-4 mb-3">
                         <a href="<?= site_url('admin/penilaian_kinerja/inisiasiPenilaianBerakhlak/' . $periode) . '?id_validator=' . urlencode($id_validator); ?>" class="btn btn-info">
-                            <i data-lucide="user-plus" class="w-4 h-4"></i> Load List Pegawai
+                            <i class="fa-solid fa-user-plus me-1"></i> Load List Pegawai
                         </a>
                     </div>
                     <?php endif; ?> 
                 <div class="col-lg-12">
-                     <table class="w-full text-left text-xs text-slate-600">
-                        <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                  <div class="table-responsive">
+                     <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
                             <tr>
-                                <th class="py-3 px-3 text-center w-12">No</th>
-                                <th class="py-3 px-3">NIP & Nama Pegawai</th>
+                                <th scope="col" class="text-center">No</th>
+                                <th scope="col">NIP & Nama Pegawai</th>
                                 
                                 <?php
 
                                     foreach ($indikator as $title) {
-                                        echo '<th class="py-3 px-3 text-center text-amber-600 w-36">'.strtoupper($title->sub_kategori).'</th>';
+                                        echo '<th scope="col" class="text-center text-warning">'.strtoupper($title->sub_kategori).'</th>';
                                     }
                                 ?>
-                                <th class="py-3 px-3 text-center w-36">Hasil Akhir (%)</th>
-                                <th class="py-3 px-3 text-center w-24">Aksi</th>
+                                <th scope="col" class="text-center">Hasil Akhir (%)</th>
+                                <th scope="col" class="text-center">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
+                        <tbody>
                             <?php if (!empty($list_penilaian)): ?>
                                 <?php foreach ($list_penilaian as $index => $row): 
                                     $jml_dibawah = (int) $row->jml_dibawah;
@@ -186,18 +187,18 @@
                                     if($persen==0){
                                         $span_class_persen='';
                                     }elseif($persen< 20){
-                                        $span_class_persen='inline-block px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-rose-800';
+                                        $span_class_persen='badge bg-warning-subtle text-warning';
                                     }else{
-                                        $span_class_persen='inline-block px-3 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
+                                        $span_class_persen='badge bg-success-subtle text-success';
                                     }
                                     
                                 ?>
-                                    <tr class="hover:bg-slate-50/60 transition">
-                                        <td class="py-3 px-3 text-center font-semibold text-slate-400"><?= $index + 1; ?></td>
-                                        <td class="py-3 px-3">
-                                            <a href="<?=site_url('admin/penilaian_kinerja/nilai_sikap/' . $row->id_pegawai); ?>" class="inline-block px-3 py-1  font-bold text-sky-600 hover:text-emerald-700 transition">
+                                    <tr>
+                                        <td class="text-center fw-semibold text-muted"><?= $index + 1; ?></td>
+                                        <td>
+                                            <a href="<?=site_url('admin/penilaian_kinerja/nilai_sikap/' . $row->id_pegawai); ?>" class="d-inline-block fw-semibold text-primary text-decoration-none">
                                                 <?= $row->nama; ?><br>
-                                                <span class="text-[11px] text-slate-400 font-mono"><?= $row->nip ?? '-'; ?></span>
+                                                <span class="small text-muted font-monospace"><?= $row->nip ?? '-'; ?></span>
                                             </a>
                                         </td>
                                         <?php
@@ -210,22 +211,23 @@
 
                                                     if($hasil_ekspektasi=='sesuai'){
                                                         $hasil_ekspektasi = 'Sesuai';
-                                                        $span_class='inline-block px-3 py-1 rounded-xl text-xs font-bold bg-sky-100 text-sky-800';
+                                                        $span_class='badge bg-info-subtle text-info';
                                                     }elseif($hasil_ekspektasi=='dibawah'){
-                                                        
+                                                        $hasil_ekspektasi = 'Dibawah';
+                                                        $span_class='badge bg-danger-subtle text-danger';
                                                     }elseif($hasil_ekspektasi=='diatas'){
                                                         $hasil_ekspektasi = 'Diatas';
-                                                        $span_class='inline-block px-3 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
+                                                        $span_class='badge bg-success-subtle text-success';
                                                     }else{
                                                         $hasil_ekspektasi = '-';
                                                         $span_class='';
 
                                                         if($nilai_indikator->status==0){
                                                             $hasil_ekspektasi = '-';
-                                                            $span_class='inline-block px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-800';
+                                                            $span_class='badge bg-secondary-subtle text-secondary';
                                                         }else{  
                                                             $hasil_ekspektasi = 'Dibawah';
-                                                            $span_class='inline-block px-3 py-1 rounded-xl text-xs font-bold bg-rose-100 text-rose-800';
+                                                            $span_class='badge bg-danger-subtle text-danger';
                                                         }
                                                     }
                                                     //print_array($nilai_indikator);
@@ -234,7 +236,7 @@
 
 
 
-                                                    echo '<td class="py-3 px-3 text-center  text-slate-600">
+                                                    echo '<td class="text-center">
                                                             <span class="' . $span_class . '">' . $hasil_ekspektasi . '</span>
                                                     </td>';
 
@@ -244,12 +246,12 @@
 
 
 
-                                        <td class="py-3 px-3 text-center">
+                                        <td class="text-center">
                                             <span class="<?=$span_class_persen;?>">
                                                 <?= number_format($persen, 2, '.', ''); ?>%
                                             </span>
                                         </td>
-                                        <td class="py-3 px-3 text-center">
+                                        <td class="text-center">
                                             <a href="<?=site_url('admin/penilaian_kinerja/nilai_sikap?id_pegawai=' . $row->id_pegawai . '&bulan=' . $bulan . '&tahun=' . $tahun . '&id_validator=' . $id_validator_filter); ?>" class="btn btn-sm btn-info">
                                                 Nilai
                                             </a>
@@ -258,13 +260,14 @@
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="5" class="py-6 text-center text-slate-400 italic">
+                                    <td colspan="<?= count($indikator) + 4; ?>" class="py-4 text-center text-muted fst-italic">
                                         Belum ada data penilaian sikap pada periode <?= $periode; ?>.
                                     </td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>
                     </table>
+                  </div>
 
                 </div>
                

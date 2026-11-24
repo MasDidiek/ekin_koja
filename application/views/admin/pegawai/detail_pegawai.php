@@ -285,6 +285,10 @@
                         <div class="detail-label">ID Mesin Absensi</div>
                         <div class="fw-bold text-dark"><?= (isset($data->id_mesin) && !empty($data->id_mesin)) ? htmlspecialchars($data->id_mesin) : '—' ?></div>
                       </div>
+
+                      <button type="button" class="btn btn-outline-warning btn-sm ms-auto" id="btn-reset-password" data-id="<?= htmlspecialchars($id_pegawai, ENT_QUOTES, 'UTF-8') ?>">
+                        <i class="ti ti-key me-1"></i> Reset Password
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -720,6 +724,52 @@
               });
             }
           });
+  });
+
+  $("#btn-reset-password").on("click", function() {
+    var id_pegawai = $(this).data("id");
+
+    Swal.fire({
+      title: 'Reset Password',
+      text: 'Masukkan password baru untuk pegawai ini.',
+      input: 'password',
+      inputAttributes: {
+        autocapitalize: 'off',
+        autocomplete: 'new-password',
+        minlength: 8
+      },
+      inputPlaceholder: 'Minimal 8 karakter',
+      showCancelButton: true,
+      confirmButtonText: 'Reset Password',
+      cancelButtonText: 'Batal',
+      inputValidator: function(value) {
+        if (!value || value.length < 8) {
+          return 'Password minimal 8 karakter.';
+        }
+      }
+    }).then(function(result) {
+      if (!result.isConfirmed) return;
+
+      $.ajax({
+        type: 'POST',
+        url: "<?= base_url() ?>admin/pegawai/reset_password",
+        data: {
+          id_pegawai: id_pegawai,
+          password: result.value
+        },
+        dataType: 'json',
+        success: function(response) {
+          if (response.status === 'success' || response.status === true) {
+            Swal.fire('Berhasil!', response.message || 'Password berhasil direset.', 'success');
+          } else {
+            Swal.fire('Gagal!', response.message || 'Password gagal direset.', 'error');
+          }
+        },
+        error: function() {
+          Swal.fire('Gagal!', 'Terjadi kesalahan saat mereset password.', 'error');
+        }
+      });
+    });
   });
 
   </script>

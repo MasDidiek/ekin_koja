@@ -30,6 +30,153 @@ class Renkin extends CI_Controller
 		$data['list_indikator'] = $this->rm->getListIndikator($this->input->get('id_jabatan'));
         $this->load->view('admin/renkin/indikator_renkin', $data);
     }
+    
+    public function import_excel() {
+        $date_now = date("Ymd_Hi");
+        $file_name = $date_now.'indikator';
+        //$periode = $this->input->post("periode");
+        $path = "lain_lain";
+
+        $upload = $this->Master_model->upload_file($file_name, $path);
+
+       // print_array($upload);
+     
+        
+        if ($upload["result"] == "success") {
+            // Jika proses upload sukses
+            // Load plugin PHPExcel nya
+            include APPPATH . "third_party/PHPExcel/PHPExcel.php";
+            $excelreader = new PHPExcel_Reader_Excel2007();
+            $loadexcel = $excelreader->load( "uploads/" . $path . "/" . $file_name . ".xlsx" ); // Load file yang tadi diupload ke folder excel
+            $sheetData = $loadexcel
+                ->getActiveSheet()
+                ->toArray(null, true, true, true);
+
+
+            // Buat sebuah variabel array untuk menampung array data yg akan kita insert ke database
+            $data = [];
+            $numrow = 1;
+            $nip = 0;
+
+
+            // 1. Ambil seluruh master jabatan untuk keperluan pencarian (mapping nama => id)
+            $insert_batch = [];
+
+                // 1. Ambil seluruh master jabatan
+                $list_jabatan = $this->Master_model->getlistJabatan();
+
+                $map_jabatan = [];
+
+                foreach ($list_jabatan as $j) {
+
+                    // Untuk pencarian saja
+                    $map_jabatan[strtolower(trim($j->nama))] = $j->id;
+                }
+
+
+                // 2. Looping data Excel
+                for ($i = 2; $i <= count($sheetData); $i++) {
+
+                    $nama_indikator = trim($sheetData[$i]['A'] ?? '');
+                    $satuan          = trim($sheetData[$i]['B'] ?? '');
+                    $target          = (int) trim($sheetData[$i]['C'] ?? 0);
+                    $nama_jabatan    = trim($sheetData[$i]['D'] ?? '');
+
+                    $auto_fill_target = !empty($sheetData[$i]['E'])
+                        ? strtoupper(trim($sheetData[$i]['E']))
+                        : 'T';
+
+
+                    if (empty($nama_indikator)) {
+                        continue;
+                    }
+
+
+                    // 3. Cari jabatan
+                    $key_jabatan = strtolower($nama_jabatan);
+
+                    if (array_key_exists($key_jabatan, $map_jabatan)) {
+
+                        // Jabatan sudah ada
+                        $id_profesi = $map_jabatan[$key_jabatan];
+
+                    } else {
+
+                        // Jabatan belum ada → buat baru
+                        $data_jabatan = [
+                            'nama' => $nama_jabatan
+                        ];
+
+                        $this->db->insert('mst_jabatan', $data_jabatan);
+
+                        $id_profesi = $this->db->insert_id();
+
+                        // Simpan ke mapping
+                        // supaya kalau nama jabatan yang sama muncul
+                        // di baris berikutnya tidak insert ulang
+                        $map_jabatan[$key_jabatan] = $id_profesi;
+                    }
+
+
+                    // 4. Siapkan data indikator
+                    $insert_batch[] = [
+                        'indikator'        => $nama_indikator,
+                        'satuan'           => $satuan,
+                        'target_tahunan'   => $target,
+                        'profesi'          => $id_profesi,
+                        'jns_indikator' => $auto_fill_target
+                    ];
+                }
+
+
+                // 5. Simpan seluruh indikator
+                if (!empty($insert_batch)) {
+
+                    $this->rm->insert_batch_indikator($insert_batch);
+
+                    $this->session->set_flashdata(
+                        'success',
+                        count($insert_batch) . ' data indikator berhasil diimport.'
+                    );
+
+                } else {
+
+                    $this->session->set_flashdata(
+                        'error',
+                        'Gagal import! Tidak ada data indikator yang valid.'
+                    );
+                }
+
+                redirect('admin/renkin/indikator_renkin');
+
+
+        }
+
+    }
+
+
+	function pertanyaan_berakhlak() {
+		$this->db->select('*')->from('tbl_berakhlak');
+		$data['pertanyaan'] = $this->db->get()->result();
+
+		
+		$this->load->view('admin/renkin/pertanyaan_berakhlak', $data);
+	}
+
+	function update_pertanyaan_berakhlak() {
+		$ekspektasi = $this->input->post('ekspektasi');
+
+
+		if (!empty($ekspektasi) && is_array($ekspektasi)) {
+			foreach ($ekspektasi as $id => $value) {
+				$this->db->where('id', $id);
+				$this->db->update('tbl_berakhlak', ['ekspektasi_pimpinan' => $value]);
+			}
+		}
+
+		$this->session->set_flashdata('success', 'Ekspektasi pimpinan berhasil diperbarui.');
+		redirect('admin/renkin/pertanyaan_berakhlak');
+	}
 
     function renkin_pegawai() {
 

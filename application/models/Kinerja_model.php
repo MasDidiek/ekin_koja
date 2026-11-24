@@ -30,6 +30,15 @@ class Kinerja_model extends CI_Model
 		return $this->db->get('ts_kinerja')->row();
 	}
 
+	function getRekapCapaianPegawai($nip, $tahun)
+	{
+	    $this->db->order_by('periode', 'DESC');
+    	$this->db->select('*');
+    	$this->db->where('nip', $nip);
+        $this->db->like('periode', $tahun, 'after');
+    	$this->db->from('ts_rekap_capaian a');
+    	return  $this->db->get()->result();
+	}
 
 	function getCapaianPegawai($nip, $periode)
 	{
@@ -769,7 +778,7 @@ class Kinerja_model extends CI_Model
 					p.nama,
 					p.nip,
 					j.nama AS jabatan,
-					
+
 					-- Hitung total indikator/renkin yang dimiliki pegawai
 					COUNT(r.id) AS total_indikator,
 
@@ -819,7 +828,7 @@ class Kinerja_model extends CI_Model
 
 
 		function getDataBerakhlak(){
-		
+
 		$this->db->select('*');
 		$qry = $this->db->get('tbl_berakhlak');
 		return $qry->result();
@@ -834,7 +843,7 @@ class Kinerja_model extends CI_Model
 			s.periode,
 			COUNT(s.id) AS total_indikator,
 			SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) AS jml_dibawah,
-			CASE 
+			CASE
 				WHEN SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) = 0 THEN 20.00
 				ELSE ROUND(((7 - SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END)) / 7) * 20, 2)
 			END AS total_nilai_persen
@@ -844,7 +853,7 @@ class Kinerja_model extends CI_Model
 		$this->db->where('s.periode', $periode);
 		$this->db->where('p.id_validator', $id_validator);
 		$this->db->group_by('s.id_pegawai, s.periode');
-		
+
 		return $this->db->get()->result();
 	}
 
@@ -857,7 +866,7 @@ class Kinerja_model extends CI_Model
 			s.periode,
 			COUNT(s.id) AS total_indikator,
 			SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) AS jml_dibawah,
-			CASE 
+			CASE
 				WHEN SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END) = 0 THEN 20.00
 				ELSE ROUND(((7 - SUM(CASE WHEN s.ekspektasi_sesuai = 'dibawah' THEN 1 ELSE 0 END)) / 7) * 20, 2)
 			END AS total_nilai_persen
@@ -866,9 +875,9 @@ class Kinerja_model extends CI_Model
 		$this->db->join('mst_pegawai p', 'p.id_pegawai = s.id_pegawai', 'left');
 		$this->db->where('s.periode', $periode);
 		$this->db->where('s.id_pegawai', $id_pegawai);
-		
+
 		$this->db->group_by('s.id_pegawai, s.periode');
-		
+
 		return $this->db->get()->result();
 	}
 
@@ -1015,7 +1024,7 @@ class Kinerja_model extends CI_Model
 					$cekExistData = $this->Kinerja_model->cekExistDataPenilaian($id_pegawai,  $periode);
 
 					if($cekExistData == false){
-						
+
 						foreach ($berakhlak as $item) {
 							$data = [
 								'id_pegawai' => $id_pegawai,
@@ -1031,7 +1040,7 @@ class Kinerja_model extends CI_Model
 						}
 					}
 
-				
+
 
 			}
 
@@ -1046,9 +1055,9 @@ class Kinerja_model extends CI_Model
 		return $this->db->insert_id();
 	}
 
-	
+
 	function cekExistDataPenilaian($id_pegawai, $periode){
-		
+
 		$this->db->where('id_pegawai', $id_pegawai);
 		$this->db->where('periode', $periode);
 		$qry = $this->db->get('ts_penilaian_sikap');

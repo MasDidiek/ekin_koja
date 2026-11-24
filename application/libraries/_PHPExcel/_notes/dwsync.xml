@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<dwsync>
+<file name="Autoloader.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248416640401" remote="131809860000000000" Dst="0" />
+<file name="CachedObjectStorageFactory.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248430413836" remote="131809860000000000" Dst="0" />
+<file name="Calculation.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248444317103" remote="131809860000000000" Dst="0" />
+<file name="Cell.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248445880006" remote="131809860000000000" Dst="0" />
+<file name="Chart.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248451346426" remote="131809860000000000" Dst="0" />
+<file name="Comment.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248451815064" remote="131809860000000000" Dst="0" />
+<file name="DocumentProperties.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248452284810" remote="131809860000000000" Dst="0" />
+<file name="DocumentSecurity.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248452439927" remote="131809860000000000" Dst="0" />
+<file name="Exception.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248453065071" remote="131809860000000000" Dst="0" />
+<file name="IComparable.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248453221012" remote="131809860000000000" Dst="0" />
+<file name="HashTable.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248453377206" remote="131809860000000000" Dst="0" />
+<file name="IOFactory.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248453689656" remote="131809860000000000" Dst="0" />
+<file name="NamedRange.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248454002058" remote="131809860000000000" Dst="0" />
+<file name="ReferenceHelper.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248470873101" remote="131809860000000000" Dst="0" />
+<file name="Settings.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248473684965" remote="131809860000000000" Dst="0" />
+<file name="RichText.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248474934654" remote="131809860000000000" Dst="0" />
+<file name="Style.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248519611695" remote="131809860000000000" Dst="0" />
+<file name="WorksheetIterator.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248530809800" remote="131809860000000000" Dst="0" />
+<file name="Worksheet.php" server="teknikjayaelektro.com//public_html/ekin/" local="132261248534023155" remote="131809860000000000" Dst="0" />
+</dwsync>

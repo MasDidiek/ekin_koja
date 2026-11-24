@@ -349,7 +349,7 @@
                                         formData.append('field', field);
                                         formData.append('value', newValue);
 
-                                        return fetch("<?= base_url('dashboard_admin/updateHakCuti') ?>", {
+                                        return fetch("<?= base_url('admin/cuti/updateHakCuti') ?>", {
                                                 method: 'POST',
                                                 body: formData
                                             })
@@ -358,7 +358,7 @@
                                                 return response.json();
                                             })
                                             .then(data => {
-                                                if (!data.status) throw new Error(data.message || 'Gagal memperbarui data');
+                                                if (!data.success) throw new Error(data.message || 'Gagal memperbarui data');
                                                 return data;
                                             })
                                             .catch(error => {

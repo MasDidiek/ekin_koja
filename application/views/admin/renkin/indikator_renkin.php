@@ -282,7 +282,7 @@ $theme = (isset($theme) && $theme != '') ? $theme : 'light';
                                         <h5 class="modal-title" id="modalImportLabel">Import Data Indikator via Excel</h5>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                     </div>
-                                    <form action="<?= base_url('renkin/import_excel') ?>" method="post" enctype="multipart/form-data">
+                                    <form action="<?= base_url('admin/renkin/import_excel') ?>" method="post" enctype="multipart/form-data">
                                         <div class="modal-body">
                                             <div class="mb-3">
                                                 <label class="form-label">Pilih File Excel (.xlsx / .xls)</label>
