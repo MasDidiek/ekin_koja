@@ -326,6 +326,13 @@ class Master_model extends CI_Model
 	function getMenitEfektifBulan($bulan, $tahun)
 	{
 
+		$jumlah_hari = $this->getJumlahHariBulan($bulan, $tahun);
+		$menit_efektif = $jumlah_hari *300; // 300 menit perhari
+		return $menit_efektif;
+	}
+
+	function getJumlahHariBulan($bulan, $tahun)
+	{
 		$qry = $this->db->get_where('ts_hari_kerja', array('bulan' => $bulan, 'tahun' => $tahun));
 		$row = $qry->result();
 		if (!empty($row)) {
@@ -335,6 +342,20 @@ class Master_model extends CI_Model
 		}
 		return $jumlah_hari;
 	}
+	
+	// function getMenitEfektifBulan($bulan, $tahun)
+	// {
+
+	// 	$qry = $this->db->get_where('ts_hari_kerja', array('bulan' => $bulan, 'tahun' => $tahun));
+	// 	$row = $qry->result();
+	// 	if (!empty($row)) {
+	// 		$jumlah_hari = $row[0]->jumlah_hari;
+	// 	} else {
+	// 		$jumlah_hari = 0;
+	// 	}
+	// 	return $jumlah_hari;
+	// }
+	
 
 	function getHariKerja()
 	{

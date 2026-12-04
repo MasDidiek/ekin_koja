@@ -41,6 +41,34 @@ if (strpos($SERVER_NAME, '10.15.39.96') !== false) {
 }
 
 
+
+
+
+function hitungKeterlambatan($jam_masuk, $masuk)
+{
+	// Jika belum/tidak absen masuk, anggap tidak telat atau tangani terpisah
+	if (empty($jam_masuk) || empty($masuk)) {
+		return 0;
+	}
+
+	$waktu_jadwal = strtotime($jam_masuk);
+	$waktu_realisasi = strtotime($masuk);
+
+	// Hitung selisih dalam detik
+	$selisih_detik = $waktu_realisasi - $waktu_jadwal;
+
+	// Jika selisih positif, artinya terlambat
+	if ($selisih_detik > 0) {
+		// Konversi detik ke menit (floor/round/ceil sesuai kebutuhan)
+		return floor($selisih_detik / 60);
+	}
+
+	return 0; // Datang tepat waktu atau lebih awal
+}
+
+
+
+
 if (!function_exists('escape')) {
     /**
      * Fungsi singkat untuk mengamankan output HTML (XSS Protection)

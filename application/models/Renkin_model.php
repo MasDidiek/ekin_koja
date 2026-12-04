@@ -563,6 +563,17 @@ class Renkin_model extends CI_Model{
         ])->row();
     }
 
+    function getRenkinBulanan($id_pegawai, $tahun, $bulan){
+        return $this->db->select('r.*, d.target AS target_bulanan, d.realisasi, d.validasi, d.status AS status_bulanan')
+            ->from('ts_renkin r')
+            ->join('ts_renkin_detail d', 'd.id_renkin = r.id AND d.bulan = ' . (int) $bulan, 'left')
+            ->where('r.id_pegawai', $id_pegawai)
+            ->where('r.tahun', $tahun)
+            ->where('d.target > ',0)
+            ->order_by('r.id', 'ASC')
+            ->get()->result();
+    }
+
     function validasiTargetDiajukan($id_renkin, $id_pegawai, $tahun, $status, $catatan){
         $updated = $this->db->where('id', $id_renkin)
             ->where('id_pegawai', $id_pegawai)

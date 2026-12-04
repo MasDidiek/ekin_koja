@@ -232,26 +232,125 @@
       /* atur tinggi tombol sesuai selera */
     }
 
+
+    .pagination {
+      width: 100%;
+      background: #FFF;
+      margin-top: 20px;
+    }
+
+    .pagination a {
+      background-color: #FFF;
+      padding: 8px 14px;
+      margin-right: 1px;
+    }
+
+    .pagination strong {
+      background-color: #37aee9;
+      padding: 8px 14px;
+      margin-right: 1px;
+      color: #FFF;
+      border-radius: 3px;
+    }
+
     
-        .pagination {
-            width: 100%;
-            background: #FFF;
-            margin-top: 20px;
-        }
+.pagination {
+  --bs-pagination-padding-x: 0.75rem;
+  --bs-pagination-padding-y: 0.375rem;
+  --bs-pagination-font-size: 0.875rem;
+  --bs-pagination-color: var(--bs-link-color);
+  --bs-pagination-bg: var(--bs-body-bg);
+  --bs-pagination-border-width: var(--bs-border-width);
+  --bs-pagination-border-color: var(--bs-border-color);
+  --bs-pagination-border-radius: var(--bs-border-radius);
+  --bs-pagination-hover-color: var(--bs-link-hover-color);
+  --bs-pagination-hover-bg: var(--bs-tertiary-bg);
+  --bs-pagination-hover-border-color: var(--bs-border-color);
+  --bs-pagination-focus-color: var(--bs-link-hover-color);
+  --bs-pagination-focus-bg: var(--bs-secondary-bg);
+  --bs-pagination-focus-box-shadow: 0 0 0 0.25rem rgba(93, 135, 255, 0.25);
+  --bs-pagination-active-color: #fff;
+  --bs-pagination-active-bg: #5d87ff;
+  --bs-pagination-active-border-color: #5d87ff;
+  --bs-pagination-disabled-color: var(--bs-secondary-color);
+  --bs-pagination-disabled-bg: var(--bs-secondary-bg);
+  --bs-pagination-disabled-border-color: var(--bs-border-color);
+  display: flex;
+  padding-left: 0;
+  list-style: none;
+}
 
-        .pagination a {
-            background-color: #FFF;
-            padding: 8px 14px;
-            margin-right: 1px;
-        }
+.page-link {
+  position: relative;
+  display: block;
+  padding: var(--bs-pagination-padding-y) var(--bs-pagination-padding-x);
+  font-size: var(--bs-pagination-font-size);
+  color: var(--bs-pagination-color);
+  text-decoration: none;
+  background-color: var(--bs-pagination-bg);
+  border: var(--bs-pagination-border-width) solid
+    var(--bs-pagination-border-color);
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-link {
+    transition: none;
+  }
+}
+.page-link:hover {
+  z-index: 2;
+  color: var(--bs-pagination-hover-color);
+  background-color: var(--bs-pagination-hover-bg);
+  border-color: var(--bs-pagination-hover-border-color);
+}
+.page-link:focus {
+  z-index: 3;
+  color: var(--bs-pagination-focus-color);
+  background-color: var(--bs-pagination-focus-bg);
+  outline: 0;
+  box-shadow: var(--bs-pagination-focus-box-shadow);
+}
+.page-link.active,
+.active > .page-link {
+  z-index: 3;
+  color: var(--bs-pagination-active-color);
+  background-color: var(--bs-pagination-active-bg);
+  border-color: var(--bs-pagination-active-border-color);
+}
+.page-link.disabled,
+.disabled > .page-link {
+  color: var(--bs-pagination-disabled-color);
+  pointer-events: none;
+  background-color: var(--bs-pagination-disabled-bg);
+  border-color: var(--bs-pagination-disabled-border-color);
+}
 
-        .pagination strong {
-            background-color: #37aee9;
-            padding: 8px 14px;
-            margin-right: 1px;
-            color: #FFF;
-            border-radius: 3px;
-        }
+.page-item:not(:first-child) .page-link {
+  margin-left: calc(var(--bs-border-width) * -1);
+}
+.page-item:first-child .page-link {
+  border-top-left-radius: var(--bs-pagination-border-radius);
+  border-bottom-left-radius: var(--bs-pagination-border-radius);
+}
+.page-item:last-child .page-link {
+  border-top-right-radius: var(--bs-pagination-border-radius);
+  border-bottom-right-radius: var(--bs-pagination-border-radius);
+}
+
+.pagination-lg {
+  --bs-pagination-padding-x: 1.5rem;
+  --bs-pagination-padding-y: 0.75rem;
+  --bs-pagination-font-size: 1.09375rem;
+  --bs-pagination-border-radius: var(--bs-border-radius-lg);
+}
+
+.pagination-sm {
+  --bs-pagination-padding-x: 0.5rem;
+  --bs-pagination-padding-y: 0.25rem;
+  --bs-pagination-font-size: 0.765625rem;
+  --bs-pagination-border-radius: var(--bs-border-radius-sm);
+}
 
   </style>
 </head>
@@ -429,7 +528,7 @@
                     <tbody>
                       <?php
 
-                   // print_array($list_pegawai);
+                      // print_array($list_pegawai);
                       for ($i = 0; $i < count($list_pegawai); $i++) {
                         $id_pegawai = $list_pegawai[$i]->id_pjlp;
                         $nip        = $list_pegawai[$i]->nip;
@@ -438,8 +537,8 @@
 
                         echo '<tr>';
                         echo '<td class="col-name-sticky px-3 d-flex justify-content-between align-items-center">
-                                  <a href="'.base_url().'admin/absensi_pjlp/view_absensi/'.$id_pegawai.'">' . $list_pegawai[$i]->nama . '</a>
-                                  <a href="' . base_url() . 'admin_jadwal_shift/upload_shift_kerja?id_pegawai=' . $id_pegawai . '&pin=' . $pin . '&periode='.$periode.'" id="' . $pin . '" class="btn btn-sm btn-info ms-2" title="sinkron data shift kerja ke data absensi pegawai">
+                                  <a href="' . base_url() . 'admin/absensi_pjlp/view_absensi/' . $id_pegawai . '">' . $list_pegawai[$i]->nama . '</a>
+                                  <a href="' . base_url() . 'admin_jadwal_shift/upload_shift_kerja?id_pegawai=' . $id_pegawai . '&pin=' . $pin . '&periode=' . $periode . '" id="' . $pin . '" class="btn btn-sm btn-info ms-2" title="sinkron data shift kerja ke data absensi pegawai">
                                     <i class="fa fa-upload"></i>
                                   </a>
                                 </td>';
@@ -502,19 +601,19 @@
                 </div>
 
 
-                   <div class="row">
-                                        <div class="col-md-8 p-3">
-                                            Show <strong> <?php echo $offset + 1; ?> </strong> - <strong><?php echo $total_rows; ?></strong> Rows &nbsp; &nbsp; From &nbsp;
-                                            <strong><?php echo $total_rows; ?></strong> &nbsp;Rows
-                                        </div>
-                                        <div class="col-md-4">
-                                            <div class="pagination"><?php echo $this->pagination->create_links(); ?></div>
-                                        </div>
+                <div class="row">
+                  <div class="col-md-8 p-3">
+                    Show <strong> <?php echo $offset + 1; ?> </strong> - <strong><?php echo $total_rows; ?></strong> Rows &nbsp; &nbsp; From &nbsp;
+                    <strong><?php echo $total_rows; ?></strong> &nbsp;Rows
+                  </div>
+                  <div class="col-md-4">
+                    <div class="pagination"><?php echo $this->pagination->create_links(); ?></div>
+                  </div>
 
-                                    </div>
+                </div>
 
 
-                                    
+
               </div>
             </div>
 

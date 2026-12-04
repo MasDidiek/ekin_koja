@@ -11,6 +11,7 @@
     .table {
       font-size: 0.875rem;
       color: #495057;
+      font-family: Arial, Helvetica, sans-serif;
     }
 
     .table thead th {
@@ -31,7 +32,7 @@
 
     .table tbody td {
       padding: 0.6rem 0.75rem;
-      border-bottom: 1px solid #f1f3f5;
+      border: 1px solid #f1f3f5;
     }
 
     /* Row Highlight untuk Weekend */
@@ -315,15 +316,15 @@
                             <th rowspan="2" class="text-center align-middle">Tanggal</th>
                             <th rowspan="2" class="text-center align-middle">Hari</th>
                             <th rowspan="2" class="text-center align-middle">Shift</th>
-                            <th colspan="2" class="text-center">Jam Kerja</th>
+                            <!-- <th colspan="2" class="text-center">Jam Kerja</th> -->
                             <th colspan="2" class="text-center">Jam Absen</th>
                             <th rowspan="2" class="text-center align-middle">Telat</th>
                             <th rowspan="2" class="text-center align-middle">P. Awal</th>
                             <th rowspan="2" class="text-left align-middle">Keterangan</th>
                           </tr>
                           <tr>
-                            <th class="text-center sub-header">Masuk</th>
-                            <th class="text-center sub-header">Keluar</th>
+                            <!-- <th class="text-center sub-header">Masuk</th>
+                            <th class="text-center sub-header">Keluar</th> -->
                             <th class="text-center sub-header">Masuk</th>
                             <th class="text-center sub-header">Keluar</th>
                           </tr>
@@ -360,6 +361,12 @@
                               $p_awal = 0;
                             }
 
+                            if($shift=='OFF'){
+                              $class_shift = 'bg-danger-subtle text-danger border';
+                            }else{
+                              $class_shift = 'bg-success-subtle text-success';
+                            }
+
 
 
                             $totalTelat += $telat;
@@ -393,21 +400,29 @@
                             <tr class="<?= $rowClass; ?>">
                               <td class="text-center fw-medium"><?= format_view($tanggal); ?></td>
                               <td class="text-center"><?= $hari; ?></td>
-                              <td class="text-center"><span class="badge bg-light text-dark border"><?= $shift; ?></span></td>
-                              <td class="text-center text-muted"><?= $jam_masuk; ?></td>
-                              <td class="text-center text-muted"><?= $jam_pulang; ?></td>
-                              <td class="text-center">
-                                <div class="d-flex align-items-center justify-content-center">
-                                  <span><?= $masuk_display; ?></span>
-                                  <?= $btn_absen_masuk; ?>
-                                </div>
-                              </td>
-                              <td class="text-center">
-                                <div class="d-flex align-items-center justify-content-center">
-                                  <span><?= $pulang_display; ?></span>
-                                  <?= $btn_absen_keluar; ?>
-                                </div>
-                              </td>
+                              <td class="text-center"><span class="badge <?= $class_shift; ?> fs-2"><?= $shift; ?></span>
+                              <br>  <span class="text-muted fs-1"><?= $jam_masuk ?>  - <?= $jam_pulang ?></span>
+                             </td>
+                              <!-- <td class="text-center text-muted"></td>
+                              <td class="text-center text-muted"></td> -->
+                              <td class="text-center align-middle">
+                                  <div class="position-relative d-flex align-items-center justify-content-center w-100">
+                                    <span><?= $masuk_display; ?></span>
+                                    <div class="position-absolute" style="right: 0;">
+                                      <?= $btn_absen_masuk; ?>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td class="text-center align-middle">
+                                  <div class="position-relative d-flex align-items-center justify-content-center w-100">
+                                    <span><?= $pulang_display; ?></span>
+                                    <div class="position-absolute" style="right: 0;">
+                                      <?= $btn_absen_keluar; ?>
+                                    </div>
+                                  </div>
+                                </td>
+
+
                               <td class="text-center"><?= $telat > 0 ? '<span class="text-danger fw-bold">' . $telat . '</span>' : '-'; ?></td>
                               <td class="text-center"><?= $p_awal > 0 ? '<span class="text-warning fw-bold">' . $p_awal . '</span>' : '-'; ?></td>
                               <td class="text-start text-muted fs-2"><?= $keterangan; ?></td>
@@ -416,7 +431,7 @@
                         </tbody>
                         <tfoot>
                           <tr class="table-summary">
-                            <td colspan="7" class="text-end fw-bold">Total Keterlambatan & Pulang Awal:</td>
+                            <td colspan="5" class="text-end fw-bold">Total Keterlambatan & Pulang Awal:</td>
                             <td class="text-center fw-bold text-danger"><?= $totalTelat; ?> m</td>
                             <td class="text-center fw-bold text-warning"><?= $totalP_awal; ?> m</td>
                             <td></td>

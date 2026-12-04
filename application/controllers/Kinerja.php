@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
-class Kinerja extends CI_Controller
+class Kinerja extends MY_Controller
 {
 	public function __construct()
 	{
@@ -42,6 +42,8 @@ class Kinerja extends CI_Controller
 	function input_aktifitas(){
 		$bulan = $this->input->get('bulan') ?: date('m');
 		$tahun = $this->input->get('tahun') ?: date('Y');
+
+
 		$id_pegawai = $this->session->userdata('id_pegawai');
 
 		// timestamp awal bulan
@@ -706,48 +708,90 @@ class Kinerja extends CI_Controller
 	{
 
 		$id_pegawai = $this->session->userdata('id_pegawai');
-		$nip  = $this->session->userdata('nip');
+		$nip        = $this->session->userdata('nip');
+		$periode	 = $this->getPeriodeAktif();
 
-		$periode_bulan = $this->session->userdata('periode_bulan');
-		$periode_tahun = $this->session->userdata('periode_tahun');
-		if ($periode_bulan == '') {
-			$bulan = date('m');
-			$tahun = date('Y');
-		} else {
-			$bulan = $periode_bulan;
-			$tahun = $periode_tahun;
-		}
+		$bulan 		 = $periode['bulan'];
+		$tahun 		 = $periode['tahun'];
 
+		$data['bulan'] = $bulan;
+		$data['tahun'] = $tahun;
+		$data['periode']       = $periode['periode'];
+		$data['nama_bulan']    = $periode['nama_bulan'];
+		$data['detail_pegawai'] = $this->Pegawai_model->getDetailPegawai($id_pegawai);
 
-		$periode = $tahun . '-' . $bulan;
-		$periode = date('Y-m', strtotime($periode));;
+		$data['capaian_pertahun'] = $this->Kinerja_model->getCapaianPegawaiPertahun($nip, $tahun);
 
-
-
-		$data['detail_pegawai']   = $this->Pegawai_model->getDetailPegawai($id_pegawai);
-		$data['rekap_capaian'] = $this->Kinerja_model->getRekapCapaianPegawai($nip, $tahun);
-	//	$data['rekapTKD'] = $this->Laporan_model->getRekapTKDPegawai($nip, $periode);
-
-	//	$data['master_cuti'] = $this->Master_model->getlistCuti();
 		$this->load->view('kinerja/capaian_kinerja', $data);
 	}
 
-	function detail_capaian($id_rekap){
+	function detail_capaian($id)
+	{
+		$id_pegawai = $this->session->userdata('id_pegawai');
+		$nip        = $this->session->userdata('nip');
+		if (!$id_pegawai || !$nip) {
+			show_404();
+			return;
+		}
+		$detail = $this->Kinerja_model->getDetailCapaian($id, $nip);
+		if (!$detail || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $detail->periode)) {
+			show_404();
+			return;
+		}
 
-    	$id_pegawai = $this->session->userdata('id_pegawai');
-
-    	if (!is_numeric($id_rekap) || (int) $id_rekap <= 0) {
-    		show_404();
-    	}
-
-    	$data['detail_pegawai'] = $this->Pegawai_model->getDetailPegawai($id_pegawai);
-    	$data['detail_capaian'] = $this->Kinerja_model->getDetailCapaianPegawai((int) $id_rekap, $id_pegawai);
-
-	if (empty($data['detail_capaian'])) {
-		show_404();
+		list($tahun, $bulan) = explode('-', $detail->periode);
+		$this->load->model('Admin_cuti_model');
+		$data['tahun'] = $tahun;
+		$data['periode'] = $detail->periode;
+		$data['nama_bulan'] = getBulan($bulan);
+		$data['detail_pegawai'] = $this->Pegawai_model->getDetailPegawai($id_pegawai);
+		if (empty($data['detail_pegawai']) || (string) $data['detail_pegawai'][0]->nip !== (string) $nip) {
+			show_404();
+			return;
+		}
+		$data['detail'] = $detail;
+		$data['absensi'] = $this->Presensi_model->getRekapAbsensiPegawai($id_pegawai, $detail->periode);
+		$data['cuti'] = $this->Admin_cuti_model->getCutiPegawai($id_pegawai, $bulan, $tahun);
+		$data['aktifitas'] = $this->Kinerja_model->getSummaryKinerjaLengkap($id_pegawai, $detail->periode);
+		$data['perilaku'] = $this->Kinerja_model->getDetailPerilaku($id_pegawai, $bulan, $tahun);
+		$data['berakhlak'] = $this->Kinerja_model->getDetailBerakhlak($id_pegawai, $detail->periode);
+		$data['rekap_berakhlak'] = $this->Kinerja_model->get_nilai_akhir_sikap_pegawai($id_pegawai, $detail->periode);
+		$data['tkd'] = $this->Laporan_model->getRekapTKDPegawai($nip, $detail->periode);
+		$this->load->view('kinerja/detail_capaian', $data);
 	}
 
-	$this->load->view('kinerja/detail_capaian', $data);
+	function cetak_capaian($id){
+
+		$id_pegawai = $this->session->userdata('id_pegawai');
+		$nip        = $this->session->userdata('nip');
+		if (!$id_pegawai || !$nip) {
+			show_404();
+			return;
+		}
+		$detail = $this->Kinerja_model->getDetailCapaian($id, $nip);
+		if (!$detail || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $detail->periode)) {
+			show_404();
+			return;
+		}
+
+		list($tahun, $bulan) = explode('-', $detail->periode);
+
+		$data['detail_pegawai'] = $this->Pegawai_model->getDetailPegawai($id_pegawai);
+		if (empty($data['detail_pegawai']) || (string) $data['detail_pegawai'][0]->nip !== (string) $nip) {
+			show_404();
+			return;
+		}
+		$id_validator = $data['detail_pegawai'][0]->id_validator;
+		$data['validator'] = !empty($id_validator) ? $this->Pegawai_model->getDetailPegawai($id_validator) : array();
+		$data['tahun'] = $tahun;
+		$data['nama_bulan'] = getBulan($bulan);
+		$data['detail'] = $detail;
+		$data['renkin'] = $this->rm->getRenkinBulanan($id_pegawai, $tahun, $bulan);
+		$data['aspek_berakhlak'] = $this->Kinerja_model->getDataBerakhlak();
+		$data['berakhlak'] = $this->Kinerja_model->getDetailBerakhlak($id_pegawai, $detail->periode, 'bulanan');
+		$data['rekap_berakhlak'] = $this->Kinerja_model->get_nilai_akhir_sikap_pegawai($id_pegawai, $detail->periode, 'bulanan');
+
+		$this->load->view('kinerja/cetak_capaian', $data);
 	}
 
 

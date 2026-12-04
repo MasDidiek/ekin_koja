@@ -392,103 +392,73 @@ class Absensi_pjlp extends CI_Controller
         redirect('admin/absensi_pjlp/index/' . $id_pjlp);
     }
 
-    function sinkron_data_absensi($id_pegawai, $id_pjlp)
+   function sinkron_data_absensi($id_pegawai, $id_pjlp)
     {
-        $periode_bulan = $this->session->userdata('periode_bulan');
-        $periode_tahun = $this->session->userdata('periode_tahun');
+        $bulan = $this->session->userdata('periode_bulan');
+        $tahun = $this->session->userdata('periode_tahun');
 
-
-        if ($periode_bulan == '') {
+        if ($bulan == '') {
             $bulan = date('m');
             $tahun = date('Y');
 
-
             $this->session->set_userdata('periode_bulan', $bulan);
             $this->session->set_userdata('periode_tahun', $tahun);
-        } else {
-            $bulan = $periode_bulan;
-            $tahun = $periode_tahun;
         }
 
+        $awal = date('Y-m-01', strtotime($tahun . '-' . $bulan . '-01'));
+        $akhir = date('Y-m-d', strtotime($awal . ' +1 month'));
 
-        $periode = $tahun . '-' . $bulan;
-        $periode = date('Y-m', strtotime($periode));
-
-
+        // Ambil masuk paling awal dan pulang paling akhir untuk setiap tanggal.
+        $this->db->select(
+            'DATE(tanggal) AS tgl,
+            MIN(CASE WHEN status = 0 THEN TIME(tanggal) END) AS masuk,
+            MAX(CASE WHEN status = 1 THEN TIME(tanggal) END) AS pulang',
+            false
+        );
         $this->db->where('pin', $id_pjlp);
-        $this->db->like('tanggal', $periode, 'after');
-        $qry = $this->db->get('import_absen');
-        $row = $qry->result();
+        $this->db->where('tanggal >=', $awal);
+        $this->db->where('tanggal <', $akhir);
+        $this->db->where_in('status', array(0, 1));
+        $this->db->group_by('DATE(tanggal)', false);
+        $query = $this->db->get('import_absen');
 
-        // print_array($row);
-        // exit;
-        for ($i = 0; $i < count($row); $i++) {
+        if (!$query) {
+            $this->session->set_flashdata('error', 'Gagal mengambil data absensi.');
+            redirect('admin/absensi_pjlp/index/' . $id_pjlp);
+            return;
+        }
 
+        $this->db->trans_start();
 
-            $status = $row[$i]->status;
-            $tanggal = $row[$i]->tanggal;
-            $tgl = format_db($tanggal);
-            $jam = date('H:i:s', strtotime($tanggal));
+        foreach ($query->result() as $row) {
+            $data = array();
 
-            $cekID = $this->Presensi_model->cekAbsenExist($tgl, $id_pjlp, 'tbl_absensi_pjlp');
+            // Jangan menimpa jam yang sudah ada jika data impor tidak tersedia.
+            if ($row->masuk !== null) {
+                $data['masuk'] = $row->masuk;
+            }
 
+            if ($row->pulang !== null) {
+                $data['pulang'] = $row->pulang;
+            }
 
-            if ($cekID == 0) {
-
-                if ($status == 0) {
-                    $absenMasuk  = $jam;
-                    $absenPulang = '-';
-                } else {
-                    $absenMasuk  = '-';
-                    $absenPulang = $jam;
-                }
-
-                $newArray = array(
-                    'tanggal' => $tanggal,
-                    'pin' => $id_pjlp,
-                    'shift' => 'OFF',
-                    'jam_masuk' => '00:00:00',
-                    'jam_pulang' => '00:00:00',
-                    'masuk' => $absenMasuk,
-                    'pulang' => $absenPulang,
-                    'telat' => 0,
-                    'p_awal' => 0,
-                    'keterangan' => ''
-                );
-
-                $this->db->insert('tbl_absensi_pjlp', $newArray);
-            } else {
-
-                if ($status == 0) {
-                    $newArray = array(
-                        'tanggal' => $tanggal,
-                        'pin' => $id_pjlp,
-                        'masuk' => $jam,
-                        'telat' => 0,
-                        'p_awal' => 0,
-                        'keterangan' => ''
-                    );
-                } else {
-                    $newArray = array(
-                        'tanggal' => $tanggal,
-                        'pin' => $id_pjlp,
-                        'pulang' => $jam,
-                        'telat' => 0,
-                        'p_awal' => 0,
-                        'keterangan' => ''
-                    );
-                }
-
-
-                $this->db->where('id', $cekID);
-                $this->db->update('tbl_absensi_pjlp', $newArray);
+            if (!empty($data)) {
+                $this->db->where('tanggal', $row->tgl);
+                $this->db->where('pin', $id_pjlp);
+                $this->db->update('tbl_absensi_pjlp', $data);
             }
         }
 
-        $this->session->set_flashdata('success', 'Data absensi berhasil disinkronkan!');
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === false) {
+            $this->session->set_flashdata('error', 'Gagal menyinkronkan data absensi.');
+        } else {
+            $this->session->set_flashdata('success', 'Proses sinkronisasi selesai.');
+        }
+
         redirect('admin/absensi_pjlp/index/' . $id_pjlp);
     }
-
     public function update_rekap($id_pegawai, $pin, $periode)
     {
         // 1. Ambil seluruh data absensi pegawai di bulan/periode tersebut

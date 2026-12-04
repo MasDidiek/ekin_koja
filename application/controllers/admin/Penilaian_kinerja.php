@@ -865,6 +865,7 @@ class Penilaian_kinerja extends CI_Controller
                 $val_catatan = isset($catatan[$id_berakhlak]) ? $catatan[$id_berakhlak] : '';
 
                 $data = [
+                    'jns_penilaian'     => 'bulanan',
                     'id_pegawai'        => $id_pegawai,
                     'periode'           => $periode,
                     'id_berakhlak'      => $id_berakhlak,
@@ -874,6 +875,9 @@ class Penilaian_kinerja extends CI_Controller
                     'status'            => 1
                 ];
 
+
+                // print_array($data);
+                // exit;
                 // 3. Cek apakah record sudah ada di database untuk periode ini
                 $cek = $this->db->get_where('ts_penilaian_sikap', [
                     'id_pegawai'   => $id_pegawai,
@@ -897,6 +901,7 @@ class Penilaian_kinerja extends CI_Controller
         } else {
             $this->session->set_flashdata('error', 'Gagal menyimpan penilaian, data tidak lengkap.');
         }
+
 
         redirect('admin/penilaian_kinerja/nilai_sikap?id_pegawai=' . $id_pegawai . '&bulan=' . $bulan . '&tahun=' . $tahun . '&id_validator=' . $id_validator);
     }

@@ -87,8 +87,8 @@
                     </div>
 
                     <?php
-                    $jumlahHariKerja = $this->Master_model->getMenitEfektifBulan($bulan, $tahun);
-                    $menitEfektifBulanan  = $jumlahHariKerja * 300;
+                    $menitEfektifBulanan = $this->Master_model->getMenitEfektifBulan($bulan, $tahun);
+                   
                     ?>
 
                     <div class="row">

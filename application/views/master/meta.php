@@ -215,7 +215,7 @@
   color: #64748B !important;
   background-color: transparent !important;
   border: none !important;
-  border-bottom: 3px solid transparent !important;
+  border-bottom: 1px solid transparent !important;
   font-weight: 500;
   padding: 10px 18px;
   transition: all 0.25s ease-in-out;
@@ -225,9 +225,8 @@
 .nav-tabs .nav-link:hover {
   color: #1D5B9E !important;
   background-color: #F1F5F9 !important;
-  border-bottom: 3px solid #93C5FD !important;
-  border-top-left-radius: 6px;
-  border-top-right-radius: 6px;
+  border-bottom: 1px solid #93C5FD !important;
+  
 }
 
 /* Gaya tab yang sedang aktif */
@@ -236,10 +235,9 @@
   color: #1D5B9E !important;
   background-color: #EFF6FF !important; /* Biru sangat lembut agar kontras */
   border: none !important;
-  border-bottom: 3px solid #1D5B9E !important; /* Garis aktif Classic Navy Blue */
+  border-bottom: 1px solid #1D5B9E !important; /* Garis aktif Classic Navy Blue */
   font-weight: 600;
-  border-top-left-radius: 6px;
-  border-top-right-radius: 6px;
+
 }
 
 

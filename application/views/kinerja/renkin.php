@@ -129,93 +129,101 @@
                     
                    // print_array($list_renkin);
                     ?>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+  <!-- KIRI: Filter Tahun -->
+  <form action="<?= site_url('kinerja/renkin') ?>" method="get" class="d-flex align-items-end gap-2">
+    <div>
+      <label for="tahun-renkin" class="form-label mb-1">Tahun</label>
+      <select name="tahun" id="tahun-renkin" class="form-select">
+        <?php for ($year = $tahun_awal; $year <= $tahun_akhir; $year++): ?>
+          <option value="<?= $year ?>" <?= $year == $tahun_renkin ? 'selected' : '' ?>><?= $year ?></option>
+        <?php endfor; ?>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-outline-primary">Tampilkan</button>
+  </form>
 
-                    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-                      <form action="<?= base_url('kinerja/renkin') ?>" method="get" class="d-flex align-items-end gap-2">
-                        <div>
-                          <label for="tahun-renkin" class="form-label">Tahun</label>
-                          <select name="tahun" id="tahun-renkin" class="form-select">
-                            <?php for ($year = $tahun_awal; $year <= $tahun_akhir; $year++): ?>
-                              <option value="<?= $year ?>" <?= $year == $tahun_renkin ? 'selected' : '' ?>><?= $year ?></option>
-                            <?php endfor; ?>
-                          </select>
-                        </div>
-                        <button type="submit" class="btn btn-outline-primary">Tampilkan</button>
-                      </form>
+  <!-- KANAN: Status & Tombol Cetak -->
+  <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+    <?php if (empty($list_renkin)): ?>
+      <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalIndikator">
+        <i class="fa fa-plus me-1"></i> Tambah Indikator
+      </button>
+    <?php else: ?>
+      <?php
+      $tahun = !empty($list_renkin[0]->tahun) ? $list_renkin[0]->tahun : date('Y');
+      $status = isset($list_renkin[0]->status) ? (int)$list_renkin[0]->status : -1;
+      $status_master = $this->rm->get_status_list();
 
-                      <?php if (empty($list_renkin)): ?>
-                        <div class="d-flex gap-2">
-                          <form action="<?= base_url('kinerja/buat_renkin') ?>" method="post" onsubmit="return confirm('Buat Renkin untuk tahun <?= (int) $tahun_renkin ?>?')">
-                            <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin ?>">
-                            <button type="submit" class="btn btn-primary">
-                              <i class="fa fa-plus me-1"></i> Buat Renkin <?= (int) $tahun_renkin ?>
-                            </button>
-                          </form>
-                          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalIndikator">
-                            <i class="fa fa-plus me-1"></i> Tambah Indikator
-                          </button>
-                        </div>
-                      <?php else: ?>
+      if (isset($status_master[$status])) {
+        $flag_status = "Status Renkin tahun {$tahun_renkin} : " . strtolower($status_master[$status]['label']);
+        $class_bg    = $status_master[$status]['class'];
+      } else {
+        $flag_status = "Renkin tahun {$tahun_renkin} Belum dibuat";
+        $class_bg    = 'bg-danger';
+      }
+      ?>
 
-                        <?php
-                         if(!empty($list_renkin)){
-                                $tahun = $list_renkin[0]->tahun;
-                               
-                        }else{
-                            $tahun = date('Y');
-                            $status = 0;
-                        }
-                        
+      <!-- Badge Status -->
+      <span class="badge <?= $class_bg; ?> py-2 px-3"><?= $flag_status; ?></span>
 
-                        //print_array($list_renkin);
+      <!-- Tombol Print SKP -->
+      <a href="<?= site_url('admin/renkin/print_renkin'); ?>?jns=skp&id_pegawai=<?= $id_pegawai; ?>&tahun=<?= $tahun; ?>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
+        <i class="ti ti-printer me-1"></i> Print SKP
+      </a>
 
-                        // 1. Ambil data status angka dari database (misal: 0, 1, 2, 3, atau 4)
-                        $status = isset($list_renkin[0]->status) ? (int)$list_renkin[0]->status : -1;
+      <!-- Dropdown Print Evaluasi -->
+      <div class="btn-group">
+        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="ti ti-printer me-1"></i> Print Evaluasi
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li>
+            <a class="dropdown-item" href="<?= site_url('admin/renkin/print_renkin'); ?>?jns=evaluasi&periode=tw1&id_pegawai=<?= $id_pegawai; ?>&tahun=<?= $tahun; ?>" target="_blank" rel="noopener">
+              Triwulan 1
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="<?= site_url('admin/renkin/print_renkin'); ?>?jns=evaluasi&periode=tw2&id_pegawai=<?= $id_pegawai; ?>&tahun=<?= $tahun; ?>" target="_blank" rel="noopener">
+              Triwulan 2
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="<?= site_url('admin/renkin/print_renkin'); ?>?jns=evaluasi&periode=tw3&id_pegawai=<?= $id_pegawai; ?>&tahun=<?= $tahun; ?>" target="_blank" rel="noopener">
+              Triwulan 3
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="<?= site_url('admin/renkin/print_renkin'); ?>?jns=evaluasi&periode=tw4&id_pegawai=<?= $id_pegawai; ?>&tahun=<?= $tahun; ?>" target="_blank" rel="noopener">
+              Triwulan 4
+            </a>
+          </li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <a class="dropdown-item" href="<?= site_url('admin/renkin/print_renkin'); ?>?jns=evaluasi&periode=tahunan&id_pegawai=<?= $id_pegawai; ?>&tahun=<?= $tahun; ?>" target="_blank" rel="noopener">
+              Tahunan
+            </a>
+          </li>
+        </ul>
+      </div>
+    <?php endif; ?>
+  </div>
+</div>
 
-                        // 2. Ambil master mapping status dari Renkin Model
-                        $status_master = $this->rm->get_status_list(); // Ambil array pemetaan status
+<!-- BARIS AKSI (Hanya muncul saat status draft / 0) -->
+<?php if (!empty($list_renkin) && $status == 0 && $can_add_indikator): ?>
+  <div class="d-flex justify-content-end gap-2 mb-4">
+    <form action="<?= site_url('kinerja/ajukan_renkin'); ?>" method="post" class="d-inline" id="form-ajukan-renkin">
+      <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin ?>">
+      <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+      <button type="submit" class="btn btn-outline-warning" id="btn-ajukan-renkin">Kunci Target &amp; Ajukan</button>
+    </form>
 
-                        // 3. Tentukan text dan class berdasarkan data dari Model dengan Fallback aman
-                        if (isset($status_master[$status])) {
-                        // Menggunakan string interpolation untuk menyisipkan $tahun_renkin secara rapi
-                            $flag_status = "Status Renkin tahun {$tahun_renkin} : " . strtolower($status_master[$status]['label']);
-                            $class_bg    = $status_master[$status]['class'];
-                        } else {
-                        // Fallback jika status tidak ditemukan/tidak valid
-                            $flag_status = " Renkin tahun {$tahun_renkin} Belum dibuat";;
-                            $class_bg    = 'bg-danger ';
-                        }
-                        ?>
-                        <span class="badge <?=$class_bg ;?>"><?=$flag_status ;?></span>
-                         
-                
-                      <a href="<?=base_url();?>admin/renkin/print_renkin?jns=skp&id_pegawai=<?=$id_pegawai;?>&tahun=<?=$tahun;?>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
-                        <i class="ti ti-printer"></i> Print SKP
-                      </a>
-
-                       <a href="<?=base_url();?>admin/renkin/print_renkin?jns=evaluasi&id_pegawai=<?=$id_pegawai;?>&tahun=<?=$tahun;?>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
-                        <i class="ti ti-printer"></i> Print Evaluasi
-                      </a>
-
-                        <?php if($status==0 && $can_add_indikator){?>
-                              <div class="col-md-12  mb-2 text-end">
-                                        <form action="<?= site_url('kinerja/ajukan_renkin'); ?>" method="post" class="d-inline" id="form-ajukan-renkin">
-                                          <input type="hidden" name="tahun" value="<?= (int) $tahun_renkin ?>">
-                                          <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
-                                          <button type="submit" class="btn btn-outline-warning me-2" id="btn-ajukan-renkin">Kunci Target &amp; Ajukan</button>
-                                        </form>
-                                      
-                                        <?php if ($can_add_indikator): ?>
-                                        <button type="button" class="btn btn-primary float-end" data-bs-toggle="modal" data-bs-target="#modalIndikator">
-                                          <i class="uil-plus me-1"></i> Tambah Indikator
-                                      </button>
-                                        <?php endif; ?>
-                                  </div>
-                              <?php } ?>
-                      <?php endif; ?>
-
-                      
-                    </div>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalIndikator">
+      <i class="uil-plus me-1"></i> Tambah Indikator
+    </button>
+  </div>
+<?php endif; ?>
 
                     <ul class="nav nav-tabs" id="renkin-tabs" role="tablist">
                       <li class="nav-item" role="presentation">
@@ -231,6 +239,11 @@
                     <div class="tab-content">
                     <div class="tab-pane fade show active" id="kinerja-utama" role="tabpanel" aria-labelledby="tab-kinerja">
                     <div class="mt-4" style="max-height: 750px; overflow-y: auto; padding-right: 4px;">
+
+
+
+                    
+
                           <?php if (!empty($list_renkin)): ?>
                             <?php foreach ($list_renkin as $index => $row): ?>
                               <?php
