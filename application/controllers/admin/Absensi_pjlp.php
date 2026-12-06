@@ -79,6 +79,63 @@ class Absensi_pjlp extends CI_Controller
         $this->load->view('admin/absensi_pjlp/main', $data);
     }
 
+    function updateDataPjlp()
+    {
+
+
+        $periode_bulan = $this->session->userdata('periode_bulan');
+        $periode_tahun = $this->session->userdata('periode_tahun');
+
+
+        if ($periode_bulan == '') {
+            $bulan = date('m');
+            $tahun = date('Y');
+
+
+            $this->session->set_userdata('periode_bulan', $bulan);
+            $this->session->set_userdata('periode_tahun', $tahun);
+        } else {
+            $bulan = $periode_bulan;
+            $tahun = $periode_tahun;
+        }
+
+
+
+        $periode = $tahun . '-' . $bulan;
+        $periode = date('Y-m', strtotime($periode));
+        $qry = $this->db->get('tbl_pegawai_pjlp');
+        $pegawai = $qry->result();
+
+        foreach ($pegawai as $row) {
+
+            $id_pjlp = $row->id_pjlp;
+
+            $this->db->select('id');
+            $qry2 = $this->db->get_where('ts_rekap_absensi_pjlp', array('id_pegawai' => $id_pjlp, 'periode' => $periode));
+            $row2 = $qry2->result();
+
+            if (empty($row2)) {
+                $dataSave = [
+                    'id_pegawai'   => $id_pjlp,
+                    'periode'      => $periode,
+                    'telat'        => 0,
+                    'pulang_awal'  => 0,
+                    'izin'         =>  0,
+                    'izin_half'    =>  0,
+                    'sakit'        => 0,
+                    'sakit_dgn_sk' => 0,
+                    'cuti'         => 0,
+                    'alpha'        => 0,
+                    'isoman'       => 0,
+                    'date_update'  => date('Y-m-d H:i:s')
+                ];
+
+                $this->db->insert('ts_rekap_absensi_pjlp', $dataSave);
+            }
+        }
+
+        echo 'berhasil';
+    }
 
 
 
@@ -392,7 +449,104 @@ class Absensi_pjlp extends CI_Controller
         redirect('admin/absensi_pjlp/index/' . $id_pjlp);
     }
 
-   function sinkron_data_absensi($id_pegawai, $id_pjlp)
+    // function sinkron_data_absensi($id_pegawai, $id_pjlp)
+    // {
+    //     $periode_bulan = $this->session->userdata('periode_bulan');
+    //     $periode_tahun = $this->session->userdata('periode_tahun');
+
+
+    //     if ($periode_bulan == '') {
+    //         $bulan = date('m');
+    //         $tahun = date('Y');
+
+
+    //         $this->session->set_userdata('periode_bulan', $bulan);
+    //         $this->session->set_userdata('periode_tahun', $tahun);
+    //     } else {
+    //         $bulan = $periode_bulan;
+    //         $tahun = $periode_tahun;
+    //     }
+
+
+    //     $periode = $tahun . '-' . $bulan;
+    //     $periode = date('Y-m', strtotime($periode));
+
+
+    //     $this->db->where('pin', $id_pjlp);
+    //     $this->db->like('tanggal', $periode, 'after');
+    //     $qry = $this->db->get('import_absen');
+    //     $row = $qry->result();
+
+    //     // print_array($row);
+    //     // exit;
+    //     for ($i = 0; $i < count($row); $i++) {
+
+
+    //         $status = $row[$i]->status;
+    //         $tanggal = $row[$i]->tanggal;
+    //         $tgl = format_db($tanggal);
+    //         $jam = date('H:i:s', strtotime($tanggal));
+
+    //         $cekID = $this->Presensi_model->cekAbsenExist($tgl, $id_pjlp, 'tbl_absensi_pjlp');
+
+
+    //         if ($cekID == 0) {
+
+    //             if ($status == 0) {
+    //                 $absenMasuk  = $jam;
+    //                 $absenPulang = '-';
+    //             } else {
+    //                 $absenMasuk  = '-';
+    //                 $absenPulang = $jam;
+    //             }
+
+    //             $newArray = array(
+    //                 'tanggal' => $tanggal,
+    //                 'pin' => $id_pjlp,
+    //                 'shift' => 'OFF',
+    //                 'jam_masuk' => '00:00:00',
+    //                 'jam_pulang' => '00:00:00',
+    //                 'masuk' => $absenMasuk,
+    //                 'pulang' => $absenPulang,
+    //                 'telat' => 0,
+    //                 'p_awal' => 0,
+    //                 'keterangan' => ''
+    //             );
+
+    //             $this->db->insert('tbl_absensi_pjlp', $newArray);
+    //         } else {
+
+    //             if ($status == 0) {
+    //                 $newArray = array(
+    //                     'tanggal' => $tanggal,
+    //                     'pin' => $id_pjlp,
+    //                     'masuk' => $jam,
+    //                     'telat' => 0,
+    //                     'p_awal' => 0,
+    //                     'keterangan' => ''
+    //                 );
+    //             } else {
+    //                 $newArray = array(
+    //                     'tanggal' => $tanggal,
+    //                     'pin' => $id_pjlp,
+    //                     'pulang' => $jam,
+    //                     'telat' => 0,
+    //                     'p_awal' => 0,
+    //                     'keterangan' => ''
+    //                 );
+    //             }
+
+
+    //             $this->db->where('id', $cekID);
+    //             $this->db->update('tbl_absensi_pjlp', $newArray);
+    //         }
+    //     }
+
+    //     $this->session->set_flashdata('success', 'Data absensi berhasil disinkronkan!');
+    //     redirect('admin/absensi_pjlp/index/' . $id_pjlp);
+    // }
+
+    function sinkron_data_absensi($id_pegawai, $id_pjlp)
     {
         $bulan = $this->session->userdata('periode_bulan');
         $tahun = $this->session->userdata('periode_tahun');
@@ -466,7 +620,7 @@ class Absensi_pjlp extends CI_Controller
         $dataAbsensi = $this->Presensi_model->getAbsensiBulan($pin, $periode);
 
 
-
+        //print_array($dataAbsensi);
 
         // 2. Inisialisasi variabel hitung
         $totalTelat  = 0; // Menit
@@ -483,40 +637,19 @@ class Absensi_pjlp extends CI_Controller
             'isoman'      => 0, // ISOMAN (opsional jika ada)
         ];
 
-        $menit_terlambat = 0;
-
-        $pulang_awal = 0;
         // 3. Looping data absensi harian
         if (!empty($dataAbsensi)) {
             foreach ($dataAbsensi as $row) {
+                $menit_terlambat = 0;
+                $pulang_awal     = 0;
+
                 // Akumulasi keterlambatan & pulang awal
-
-
-
                 $status = strtoupper(trim($row->masuk != '' ? $row->masuk : $row->keterangan));
-
-
 
                 $jam_masuk   = $row->jam_masuk;
                 $jam_pulang  = $row->jam_pulang;
                 $masuk       = $row->masuk;
                 $pulang      = $row->pulang;
-
-
-
-                if ((in_array($status, ['IZIN', 'SAKIT', 'CUTI', 'ALPHA']))) {
-
-                    // Hitung keterlambatan dalam menit
-
-                    //$pulang_awal = hitungPulangCepat($jam_pulang, $pulang);
-
-                    $menit_terlambat = 0;
-
-                    $pulang_awal = 0;
-                }
-
-
-
 
                 if ($jam_masuk != '00:00:00' && $jam_pulang !== '00:00:00') {
                     if ($masuk == '' && $pulang == '') {
@@ -529,14 +662,34 @@ class Absensi_pjlp extends CI_Controller
                     }
                 }
 
-
                 if ($jam_masuk != '00:00:00' && $masuk != '') {
                     $menit_terlambat = hitungKeterlambatan($jam_masuk, $masuk);
                 }
 
                 if ($jam_pulang != '00:00:00' && $pulang != '') {
                     $pulang_awal = hitungPulangCepat($jam_pulang, $pulang);
+
+                    if ($pulang_awal > 150) {
+                        $pulang_awal = 0;
+                    }
                 }
+
+
+                // echo 'tanggal :' . $row->tanggal . '--shift: ' . $row->shift . ' jam pulang' . $jam_pulang . '
+                // absen keluar : ' . $pulang . '<br>';
+
+
+
+
+                if ($jam_pulang == '00:00:00') {
+                    $pulang_awal = 0;
+                }
+
+                if ($jam_masuk == '00:00:00') {
+                    $menit_terlambat = 0;
+                }
+
+
 
 
                 if ($row->shift == 'OFF') {
@@ -546,6 +699,24 @@ class Absensi_pjlp extends CI_Controller
                     $this->db->set('pulang', null);
                     $this->db->update('tbl_absensi_pjlp');
                 }
+
+
+                $arrayshiftLOFF = ['L-OFF', 'L-OFF1', 'L-OFF2'];
+
+
+
+                // if (in_array($row->shift, $arrayshiftLOFF)) {
+
+                //   //  echo $row->tanggal . ' - ' . $pulang . '<br>';
+
+                //     if ($pulang == 'ALPHA') {
+                //         $this->db->where('id', $row->id);
+                //         $this->db->set('pulang', null);
+                //         $this->db->update('tbl_absensi_pjlp');
+                //     }
+                // }
+
+
 
 
 

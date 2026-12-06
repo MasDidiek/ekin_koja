@@ -85,34 +85,65 @@
       //       [sisa] => 12
       //   )
 
-      $tahun = $this->uri->segment(3) ?: date('Y');
+    
+      $arrayTahun = range(2025, (int) date('Y') + 1);
 
-      $thn_cuti =  $tahun;
-      $arrayTahun = [2024, 2025, 2026];
+
       if (isset($tahun) && $tahun != '') {
-        $tahunAktif = $tahun;
+        $tahunAktif =$thn_cuti = $tahun;
       } else {
         $tahunAktif = date('Y');
       }
 
-      $cutiThn2025 = $rekap_hak_cuti['2025'];
-      $cutiThn2026 = $rekap_hak_cuti['2026'];
 
-      $sisa2025 = 2;
-      $sisa2026 = isset($cutiThn2026['sisa']) ? $cutiThn2026['sisa'] : 0;
 
-      $thnini = date('Y');
-      $thnLalu = $thnini - 1;
+      // $cutiThn2025 = isset($rekap_hak_cuti['2025']) ? $rekap_hak_cuti['2025'] : ['sisa' => 0];
+      // $cutiThn2026 = isset($rekap_hak_cuti['2026']) ? $rekap_hak_cuti['2026'] : ['sisa' => 0];
+      // $cutiThn2027 = isset($rekap_hak_cuti['2027']) ? $rekap_hak_cuti['2027'] : ['sisa' => 0];
 
-      $sisaCutiAll = $sisa2025 + $sisa2026;
+      // $sisa2025 = isset($cutiThn2025['sisa']) ? $cutiThn2025['sisa'] : 0;
+      // $sisa2026 = isset($cutiThn2026['sisa']) ? $cutiThn2026['sisa'] : 0;
+      // $sisa2027 = isset($cutiThn2027['sisa']) ? $cutiThn2027['sisa'] : 0;
 
-      if($sisa_cuti_bersama){
-        $sisaCuber = $sisa_cuti_bersama->hak_total - $sisa_cuti_bersama->hak_terpakai- $sisa_cuti_bersama->hak_reserved;
-        $sisaCutiAll += $sisaCuber;
+      // $thnini = date('Y');
+      // $thnLalu = $thnini - 1;
+
+      // $sisaCutiAll = $sisa2025 + $sisa2026 + $sisa2027;
+
+      // if($sisa_cuti_bersama){
+      //   $sisaCuber = $sisa_cuti_bersama->hak_total - $sisa_cuti_bersama->hak_terpakai- $sisa_cuti_bersama->hak_reserved;
+      //   $sisaCutiAll += $sisaCuber;
+      // }
+
+
+    // print_array($info_hak_cuti_bersama);
+
+      if(!empty($info_hak_cuti)){
+        $jumlah_hak_cuti = $info_hak_cuti->hak_total;
+        $hak_terpakai = $info_hak_cuti->hak_terpakai;
+        $hak_reserved = $info_hak_cuti->hak_reserved;
+        $sisa_akhir   = $jumlah_hak_cuti - $hak_terpakai - $hak_reserved;
+      }else{
+        $jumlah_hak_cuti = 0;
+        $hak_terpakai = 0;
+        $hak_reserved = 0;
+        $sisa_akhir   = 0;
+      }
+
+       if(!empty($info_hak_cuti_bersama)){
+        $hak_cuti_bersama = $info_hak_cuti_bersama->hak_total;
+        $cuti_bersama_terpakai = $info_hak_cuti_bersama->hak_terpakai;
+        $hak_reserved_bersama = $info_hak_cuti_bersama->hak_reserved;
+        $sisa_akhir_bersama   = $hak_cuti_bersama - $hak_terpakai - $hak_reserved;
+      }else{
+        $hak_cuti_bersama = 0;
+        $cuti_bersama_terpakai = 0;
+        $hak_reserved_bersama = 0;
+        $sisa_akhir_bersama   = 0;
       }
 
 
-     // print_array($sisa_cuti_bersama);
+      
 
       ?>
       <div class="body-wrapper">
@@ -133,99 +164,186 @@
 
 
           <div class="row">
-            <div class="col-lg-3 col-md-6">
+            <!-- Navigasi Tab -->
+            <ul class="nav nav-pills mb-3 ms-3" id="cutiTab" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tahunan-tab" data-bs-toggle="tab" data-bs-target="#tahunan-pane" type="button" role="tab" aria-controls="tahunan-pane" aria-selected="true">
+                  <i class="fa-solid fa-calendar-days me-2"></i>Cuti Tahunan
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="bersama-tab" data-bs-toggle="tab" data-bs-target="#bersama-pane" type="button" role="tab" aria-controls="bersama-pane" aria-selected="false">
+                  <i class="fa-solid fa-users me-2"></i>Cuti Bersama
+                </button>
+              </li>
+            </ul>
 
-              <div class="card">
-                <div class="card-body">
-
-                  <div class="d-flex flex-row align-items-center">
-
-                    <div class="round-40 text-white d-flex align-items-center justify-content-center text-bg-warning">
-                      <i class="ti ti-credit-card fs-6"></i>
+            <!-- Isi Konten Tab -->
+            <div class="tab-content" id="cutiTabContent">
+              
+              <!-- TAB 1: CUTI TAHUNAN -->
+              <div class="tab-pane fade show active" id="tahunan-pane" role="tabpanel" aria-labelledby="tahunan-tab" tabindex="0">
+                <div class="row">
+                  
+                  <!-- Card 1: Hak Cuti Tahunan -->
+                  <div class="col-lg-3 col-md-6">
+                    <div class="card">
+                      <div class="card-body">
+                        <div class="d-flex flex-row align-items-center">
+                          <div class="round-40 text-success d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-calendar-days fs-6"></i>
+                          </div>
+                          <div class="ms-3 align-self-center">
+                            <h3 class="mb-0 fs-6">
+                              <strong><?php echo $jumlah_hak_cuti; ?></strong>
+                              <small>hari</small>
+                            </h3>
+                            <span class="text-muted">Hak Cuti Tahunan <?=$tahun;?></span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div class="ms-3 align-self-center">
+                  </div>
 
-                      <h3 class="mb-0 fs-6">
-                        <strong><?php echo $sisa2025; ?></strong>
-                        <small>hari</small>
-                      </h3>
-                      <span class="text-muted">Sisa Cuti Tahun <?= $thnLalu; ?></span>
+                  <!-- Card 2: Sudah Digunakan -->
+                  <div class="col-lg-3 col-md-6">
+                    <div class="card">
+                      <div class="card-body">
+                        <div class="d-flex flex-row align-items-center">
+                          <div class="round-40 text-danger d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-calendar-check fs-6"></i>
+                          </div>
+                          <div class="ms-3 align-self-center">
+                            <h3 class="mb-0 fs-6">
+                              <strong><?php echo $hak_terpakai; ?></strong>
+                              <small>hari</small>
+                            </h3>
+                            <span class="text-muted">Sudah digunakan</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Card 3: Dalam Proses -->
+                  <div class="col-lg-3 col-md-6">
+                    <div class="card">
+                      <div class="card-body">
+                        <div class="d-flex flex-row align-items-center">
+                          <div class="round-40 text-warning d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-hourglass-half fs-6"></i>
+                          </div>
+                          <div class="ms-3 align-self-center">
+                            <h3 class="mb-0 fs-6">
+                              <strong><?php echo $hak_reserved; ?></strong>
+                              <small>hari</small>
+                            </h3>
+                            <span class="text-muted">Dalam Proses</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Card 4: Sisa Akhir -->
+                  <div class="col-lg-3 col-md-6">
+                    <div class="card">
+                      <div class="card-body">
+                        <div class="d-flex flex-row align-items-center">
+                          <div class="round-40 text-primary d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-calendar fs-6"></i>
+                          </div>
+                          <div class="ms-3 align-self-center">
+                            <h3 class="mb-0 fs-6">
+                              <strong><?php echo $sisa_akhir; ?></strong>
+                              <small>hari</small>
+                            </h3>
+                            <span class="text-muted">Sisa Akhir Tahun <?=$tahun;?></span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
                 </div>
               </div>
-            </div>
-            <!-- Column -->
-            <!-- Column -->
-            <div class="col-lg-3 col-md-6">
-              <div class="card">
-                <div class="card-body">
 
-
-                  <div class="d-flex flex-row align-items-center">
-                    <div class="round-40  text-white d-flex align-items-center justify-content-center text-bg-info">
-                      <i class="ti ti-users fs-6"></i>
+              <!-- TAB 2: CUTI BERSAMA -->
+              <div class="tab-pane fade" id="bersama-pane" role="tabpanel" aria-labelledby="bersama-tab" tabindex="0">
+                <div class="row">
+                  
+                  <!-- Card 1: Total Hak Cuti Bersama -->
+                  <div class="col-lg-4 col-md-6">
+                    <div class="card">
+                      <div class="card-body">
+                        <div class="d-flex flex-row align-items-center">
+                          <div class="round-40 text-info d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-users fs-6"></i>
+                          </div>
+                          <div class="ms-3 align-self-center">
+                            <h3 class="mb-0 fs-6">
+                              <strong><?php echo $hak_cuti_bersama; ?></strong>
+                              <small>hari</small>
+                            </h3>
+                            <span class="text-muted">Hak Cuti Bersama <?=$tahun;?></span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div class="ms-3 align-self-center">
-                      <h3 class="mb-0 fs-6">
+                  </div>
 
-                        <strong><?php echo $sisa2026; ?></strong>
-                        <small>hari</small>
-                      </h3>
-                      <span class="text-muted">Sisa Cuti Tahun <?= $thnini; ?></span>
+                  <!-- Card 2: Cuti Bersama Terpakai (Opsional jika ada) -->
+                  <div class="col-lg-4 col-md-6">
+                    <div class="card">
+                      <div class="card-body">
+                        <div class="d-flex flex-row align-items-center">
+                          <div class="round-40 text-danger d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-calendar-check fs-6"></i>
+                          </div>
+                          <div class="ms-3 align-self-center">
+                            <h3 class="mb-0 fs-6">
+                              <strong><?php echo $cuti_bersama_terpakai; ?></strong>
+                              <small>hari</small>
+                            </h3>
+                            <span class="text-muted">Sudah terlewati / digunakan</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Card 3: Sisa Cuti Bersama (Opsional jika ada) -->
+                  <div class="col-lg-4 col-md-6">
+                    <div class="card">
+                      <div class="card-body">
+                        <div class="d-flex flex-row align-items-center">
+                          <div class="round-40 text-primary d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-calendar-week fs-6"></i>
+                          </div>
+                          <div class="ms-3 align-self-center">
+                            <h3 class="mb-0 fs-6">
+                              <strong><?php echo $sisa_akhir_bersama; ?></strong>
+                              <small>hari</small>
+                            </h3>
+                            <span class="text-muted">Sisa Cuti Bersama <?=$tahun;?></span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
                 </div>
               </div>
-            </div>
-            <!-- Column -->
-            <!-- Column -->
-            <div class="col-lg-3 col-md-6">
-              <div class="card">
-                <div class="card-body">
 
-                  <div class="d-flex flex-row align-items-center">
-                    <div class="round-40  text-white d-flex align-items-center justify-content-center text-bg-danger">
-                      <i class="ti ti-calendar fs-6"></i>
-                    </div>
-                    <div class="ms-3 align-self-center">
-                      <h3 class="mb-0 fs-6">
+            </div>
 
-                        <strong><?php echo $sisaCuber; ?></strong>
-                        <small>hari</small>
-                      </h3>
-                      <span class="text-muted">Hak Cuti Bersama</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <!-- Column -->
-            <!-- Column -->
-            <div class="col-lg-3 col-md-6">
-              <div class="card">
-                <div class="card-body">
-                  <div class="d-flex flex-row align-items-center">
-                    <div class="round-40  text-white d-flex align-items-center justify-content-center text-bg-success">
-                      <i class="ti ti-settings fs-6"></i>
-                    </div>
-                    <div class="ms-3 align-self-center">
-                      <h3 class="mb-0 fs-6"><?php echo $sisaCutiAll; ?> &nbsp; <small>hari</small></h3>
-                      <span class="text-muted">Total hak Cuti</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
             <!-- Column -->
 
             <div class="col-md-12">
 
               <div class="btn-group" role="group">
                 <?php foreach ($arrayTahun as $t) : ?>
-                  <a href="<?= base_url('cuti/index/' . $t) ?>" class="btn <?= ($t == $tahunAktif) ? 'btn-primary active' : 'btn-outline-primary' ?>">
+                  <a href="<?= base_url('cuti/index?tahun=' . $t) ?>" class="btn <?= ($t == $tahunAktif) ? 'btn-primary active' : 'btn-outline-primary' ?>">
                     <?= $t ?>
                   </a>
                 <?php endforeach; ?>
@@ -241,8 +359,13 @@
               <table border="1" class="table table-md  table-hover"  width="100%">
                     <thead>
                         <tr>
-                            <th>Tanggal Pengajuan</th>
+                            <th>Tanggal Pengajuan<br>
+                                <small style="font-weight: 100;" class="text-muted">Tanggal pengajuan cuti</small>   
+                            </th>
                            
+                            <th>Hak Cuti <br>
+                            <small style="font-weight: 100;" class="text-muted">Tahun hak cuti yang digunakan</small>   
+                          </th>
                             <th>Jenis Cuti</th>
 
                             <th>Tgl Mulai </th>
@@ -255,17 +378,21 @@
                     <tbody>
                     <?php
 
-                      //print_array($history);
+                    // /  print_array($history);
                     for ($i = 0; $i < count($history); $i++) {
 
                       //karna format tablenya berubah, maka utk mendeklasarikan kolom juga berbeda tuk tahun sebelum 2026
-                      $id_cuti = $history[$i]->id;
+                        $id_cuti = $history[$i]->id;
                         $jenis_cuti = $history[$i]->jenis_cuti;
-                      if ($thn_cuti < 2026) {
+                       
+                      if ($tahun < 2026) {
                         $tgl_pengajuan = $history[$i]->tgl;
                         $tgl_dari = $history[$i]->tgl_dari;
                         $tgl_sampai = $history[$i]->tgl_sampai;
                         $hari_cuti = $history[$i]->hari_cuti;
+                        $tahun_hak_cuti = 2025;
+                        $jenis_hak_cuti = '';
+
                       
                         $status = $history[$i]->status;
 
@@ -288,6 +415,10 @@
                         $status = $history[$i]->status_akhir;
                         $jenis_cuti = $history[$i]->jenis_cuti;
 
+                         $getJnsCuti      = $this->Cuti_model->getJnsCuti($history[$i]->jenis_cuti);
+                         $tahun_hak_cuti = $history[$i]->tahun_hak_cuti;
+                         $jenis_hak_cuti = $history[$i]->jenis_hak_cuti;
+
                         if ($status == 'draft') {
                           $flag_status = '<span class="badge bg-light  text-dark">Pengajuan</span>';
                         } else if ($status == 'proses') {
@@ -305,7 +436,8 @@
                       echo '
                             <tr onclick="goDetail('.$id_cuti.')" style="cursor:pointer;">
                                 <td>' . format_semi($tgl_pengajuan) . '</td>
-                                  <td>'.$jenis_cuti.'</td>
+                                 <td>'.$tahun_hak_cuti.' ('. $jenis_hak_cuti .')</td>
+                                  <td>'.$getJnsCuti.'</td>
                                 <td>' . format_semi($tgl_dari) . '</td>
                                 <td> ' . format_semi($tgl_sampai) . '</td>
                                 <td>' . $hari_cuti . ' hari</td>

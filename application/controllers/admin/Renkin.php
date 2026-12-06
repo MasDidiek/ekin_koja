@@ -624,8 +624,11 @@ class Renkin extends CI_Controller
 		} else {
 			$data['perilaku_tahunan'] = $this->rm->getPerilakuKerjaPegawai($id_pegawai, $tahun, $periode);
 		}
+		$getKapus = $this->db->get_where('mst_pegawai', array('usergroup' => 1))->row();
 		$data['lampiran_renkin'] = $this->rm->getLampiranRenkin($id_pegawai, $tahun);
 		$data['validator'] = !empty($id_validator) ? $this->Pegawai_model->getDetailPegawai($id_validator) : array();
+		$data['kapus'] = $getKapus;
+
 		if ($jns === 'evaluasi') {
 			$id_atasan_penilai = $data['validator'][0]->id_validator ?? null;
 			$data['atasan_penilai'] = !empty($id_atasan_penilai) && (string) $id_atasan_penilai !== (string) $id_validator

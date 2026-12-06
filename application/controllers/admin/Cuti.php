@@ -102,9 +102,15 @@ class Cuti extends CI_Controller
 
     function sisa_cuti()
     {
-        $tahun = $this->input->get('tahun', true) ?: date('Y');
-
-        //$tahunList = [2025, 2026];
+        $tahun = $this->tahunCuti($this->input->get('tahun'));
+        $jenis = $this->input->get('jenis_cuti');
+        if ($jenis !== null && !in_array($jenis, ['tahunan', 'bersama'], true)) {
+            show_error('Jenis cuti tidak valid.', 400);
+        }
+        if ($jenis === 'bersama') {
+            redirect('admin/cuti/cuti_bersama?tahun=' . $tahun);
+            return;
+        }
 
         $this->db->select('
                 p.id_pegawai,
@@ -130,7 +136,204 @@ class Cuti extends CI_Controller
 
         $data["list"] = $query;
         $data["tahun"] = $tahun;
+        $data["jenisCuti"] = 'tahunan';
+        if (in_array((string) $this->session->userdata('usergroup'), ['0', '1', '2'], true)
+            && !$this->session->userdata('hak_cuti_token')) {
+            $this->session->set_userdata('hak_cuti_token', bin2hex(random_bytes(32)));
+        }
         $this->load->view("admin/cuti/sisa_cuti", $data);
+    }
+
+    private function tahunCuti($tahun)
+    {
+        if ($tahun === null) {
+            return (int) date('Y');
+        }
+        if (!is_string($tahun) || !preg_match('/^[1-9][0-9]{3}$/', $tahun)) {
+            show_error('Tahun cuti tidak valid.', 400);
+        }
+        return (int) $tahun;
+    }
+
+    public function simpanHakCutiBaru()
+    {
+        $this->periksaAksesHakCuti();
+
+        $tahun = $this->input->post('tahun');
+        $jenis = $this->input->post('jenis_cuti');
+        if (!is_string($tahun) || !preg_match('/^\d{4}$/', $tahun)
+            || (int) $tahun < 2025 || (int) $tahun > (int) date('Y') + 1
+            || !in_array($jenis, ['tahunan', 'bersama'], true)) {
+            $this->session->set_flashdata('hak_cuti_error', 'Tahun atau jenis cuti tidak valid.');
+            redirect('admin/cuti/sisa_cuti');
+            return;
+        }
+
+        $tahun = (int) $tahun;
+        $table = $jenis === 'tahunan' ? 'ts_hak_cuti_pegawai' : 'ts_hak_cuti_bersama';
+        $jumlah = $jenis === 'tahunan' ? 12 : 0;
+        $pegawai = $this->db->select('id_pegawai')
+            ->where('jns_pegawai', 'non_pns')
+            ->get('mst_pegawai')->result();
+        $dibuat = 0;
+        $dilewati = 0;
+
+        $this->db->trans_start();
+        foreach ($pegawai as $p) {
+            $ada = $this->db->get_where($table, [
+                'id_pegawai' => $p->id_pegawai,
+                'tahun' => $tahun,
+            ])->row();
+
+            if ($ada) {
+                $dilewati++;
+                continue;
+            }
+
+            $this->db->insert($table, [
+                'id_pegawai' => $p->id_pegawai,
+                'tahun' => $tahun,
+                'hak_total' => $jumlah,
+                'hak_terpakai' => 0,
+                'hak_reserved' => 0,
+            ]);
+            $this->db->insert('ts_log_mutasi_cuti', [
+                'id_pegawai' => $p->id_pegawai,
+                'tahun' => $tahun,
+                'tipe' => 'manual',
+                'jumlah' => $jumlah,
+                'saldo_sebelum' => 0,
+                'saldo_sesudah' => $jumlah,
+                'keterangan' => 'Generate hak cuti ' . $jenis . ' tahun ' . $tahun,
+                'created_by' => $this->session->userdata('id_pegawai'),
+            ]);
+            $dibuat++;
+        }
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === false) {
+            $this->session->set_flashdata('hak_cuti_error', 'Hak cuti gagal disimpan.');
+        } else {
+            $this->session->set_flashdata('hak_cuti_success',
+                'Hak cuti ' . $jenis . ' tahun ' . $tahun . ': ' . $dibuat . ' dibuat, ' . $dilewati . ' sudah ada dan dilewati.');
+        }
+        redirect('admin/cuti/sisa_cuti?tahun=' . $tahun);
+    }
+
+    private function periksaAksesHakCuti()
+    {
+        if ($this->input->method() !== 'post') {
+            show_error('Metode permintaan tidak diizinkan.', 405);
+        }
+        if (!in_array((string) $this->session->userdata('usergroup'), ['0', '1', '2'], true)) {
+            show_error('Anda tidak berhak mengubah hak cuti.', 403);
+        }
+        $token = $this->input->post('hak_cuti_token');
+        $sessionToken = $this->session->userdata('hak_cuti_token');
+        if (!is_string($token) || !is_string($sessionToken) || !hash_equals($sessionToken, $token)) {
+            show_error('Permintaan tidak valid. Muat ulang halaman dan coba lagi.', 403);
+        }
+    }
+
+    public function simpanSisaCuti()
+    {
+        $this->periksaAksesHakCuti();
+        $tahunInput = $this->input->post('tahun');
+        if ($tahunInput === null) {
+            show_error('Tahun cuti wajib diisi.', 400);
+        }
+        $tahun = $this->tahunCuti($tahunInput);
+        $idPegawai = $this->input->post('id_pegawai');
+        $adaSebelumnya = $this->input->post('ada_sebelumnya');
+        $fields = ['hak_total', 'hak_terpakai', 'hak_reserved'];
+        $nilai = [];
+        $sebelumnya = [];
+
+        if (!is_string($idPegawai) || !ctype_digit($idPegawai) || (int) $idPegawai < 1
+            || !in_array($adaSebelumnya, ['0', '1'], true)) {
+            show_error('Data pegawai tidak valid.', 400);
+        }
+        foreach ($fields as $field) {
+            $input = $this->input->post($field);
+            $lama = $this->input->post('sebelumnya_' . $field);
+            if (!is_string($input) || !ctype_digit($input) || (float) $input > 2147483647
+                || !is_string($lama) || !preg_match('/^-?[0-9]+$/', $lama)
+                || (float) $lama < -2147483648 || (float) $lama > 2147483647) {
+                $this->session->set_flashdata('hak_cuti_error', 'Nilai hak cuti harus berupa bilangan bulat tidak negatif.');
+                redirect('admin/cuti/sisa_cuti?tahun=' . $tahun);
+                return;
+            }
+            $nilai[$field] = (int) $input;
+            $sebelumnya[$field] = (int) $lama;
+        }
+
+        $pegawai = $this->db->get_where('mst_pegawai', [
+            'id_pegawai' => $idPegawai,
+            'jns_pegawai' => 'non_pns',
+        ])->row();
+        if (!$pegawai || $pegawai->status_kerja <= 0) {
+            show_error('Pegawai tidak ditemukan atau tidak aktif.', 400);
+        }
+
+        if (!$this->db->trans_begin()) {
+            $this->session->set_flashdata('hak_cuti_error', 'Sisa cuti gagal disimpan.');
+            redirect('admin/cuti/sisa_cuti?tahun=' . $tahun);
+            return;
+        }
+        $query = $this->db->query(
+            'SELECT * FROM ts_hak_cuti_pegawai WHERE id_pegawai = ? AND tahun = ? FOR UPDATE',
+            [$idPegawai, $tahun]
+        );
+        if (!$query) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('hak_cuti_error', 'Sisa cuti gagal disimpan.');
+            redirect('admin/cuti/sisa_cuti?tahun=' . $tahun);
+            return;
+        }
+        $hak = $query->row();
+        $berubah = (bool) $hak !== ($adaSebelumnya === '1');
+        if ($hak) {
+            foreach ($fields as $field) {
+                if ((int) $hak->$field !== $sebelumnya[$field]) {
+                    $berubah = true;
+                }
+            }
+        }
+        if ($berubah) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('hak_cuti_error', 'Data cuti telah berubah. Periksa kembali sebelum menyimpan.');
+            redirect('admin/cuti/sisa_cuti?tahun=' . $tahun);
+            return;
+        }
+        if (!$hak) {
+            $sebelumnya = array_fill_keys($fields, 0);
+        }
+
+        if ($hak) {
+            $this->ACM->updateHakCuti('ts_hak_cuti_pegawai', $hak->id, $nilai['hak_total'], $nilai['hak_terpakai'], $nilai['hak_reserved']);
+        } else {
+            $this->ACM->insertHakCuti('ts_hak_cuti_pegawai', $idPegawai, $tahun, $nilai['hak_total'], $nilai['hak_terpakai'], $nilai['hak_reserved']);
+        }
+
+        $saldoSebelum = $hak ? (int) $hak->hak_total - (int) $hak->hak_terpakai - (int) $hak->hak_reserved : 0;
+        $saldoSesudah = $nilai['hak_total'] - $nilai['hak_terpakai'] - $nilai['hak_reserved'];
+        $this->db->insert('ts_log_mutasi_cuti', [
+            'id_pegawai' => $idPegawai,
+            'tahun' => $tahun,
+            'tipe' => 'manual',
+            'jumlah' => abs($saldoSesudah - $saldoSebelum),
+            'saldo_sebelum' => $saldoSebelum,
+            'saldo_sesudah' => $saldoSesudah,
+            'keterangan' => 'Edit hak, terpakai, proses: ' . implode('/', $sebelumnya) . ' menjadi ' . implode('/', $nilai),
+            'created_by' => $this->session->userdata('id_pegawai'),
+        ]);
+        if ($this->db->trans_status() === false || !$this->db->trans_commit()) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('hak_cuti_error', 'Sisa cuti gagal disimpan.');
+        } else {
+            $this->session->set_flashdata('hak_cuti_success', 'Sisa cuti tahun ' . $tahun . ' berhasil disimpan.');
+        }
+        redirect('admin/cuti/sisa_cuti?tahun=' . $tahun);
     }
 
 
@@ -138,7 +341,7 @@ class Cuti extends CI_Controller
     {
         $id_pegawai = $this->input->post("id_pegawai");
         $jumlah = $this->input->post("jumlah");
-        $tahun = date('Y');
+        $tahun = $this->tahunCuti($this->input->post('tahun'));
 
         $data = [
             "id_pegawai" => $id_pegawai,
@@ -183,7 +386,7 @@ class Cuti extends CI_Controller
         $jumlah          = $this->input->post("jumlah");
         $jumlah_terpakai = $this->input->post("jumlah_terpakai");
 
-        $tahun = date('Y');
+        $tahun = $this->tahunCuti($this->input->post('tahun'));
 
         $data = [
             "hak_total"     => $jumlah,
@@ -227,7 +430,7 @@ class Cuti extends CI_Controller
 
     function cuti_bersama()
     {
-        $tahun = $this->input->get('tahun', true) ?: date('Y');
+        $tahun = $this->tahunCuti($this->input->get('tahun'));
 
 
         $this->db->select('
@@ -253,6 +456,8 @@ class Cuti extends CI_Controller
         $query = $this->db->get()->result();
 
         $data["list"] = $query;
+        $data["tahun"] = $tahun;
+        $data["jenisCuti"] = 'bersama';
 
 
         $this->load->view("admin/cuti/sisa_cuti_bersama", $data);

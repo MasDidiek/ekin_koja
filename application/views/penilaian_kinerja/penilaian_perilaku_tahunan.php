@@ -91,7 +91,7 @@
 
 
               <?php
-               // print_array($rekap_penilaian_sikap);
+              // print_array($detail_pegawai);
                
               ?>
 
@@ -284,9 +284,7 @@
                             <span class="text-muted small d-block mb-1">Ringkasan Penilaian</span>
                             <h3 class="fs-6 fw-bold mb-0">Nilai Perilaku (Berakhlak)</h3>
                           </div>
-                          <span class="badge text-bg-primary rounded-pill px-3 py-2 fs-6">
-                            <?= number_format($total_nilai_persen, 2, ',', '.') ?>%
-                          </span>
+                        
                         </div>
 
                         <div class="progress mb-3" style="height: 8px;" aria-label="Distribusi nilai perilaku">

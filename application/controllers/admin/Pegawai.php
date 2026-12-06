@@ -56,6 +56,148 @@ class Pegawai extends CI_Controller
 		}
 	}
 
+	public function edit_data_pegawai_all($jns_pegawai = '')
+	{
+		$this->periksa_akses_edit_pegawai_all();
+		$jenis = $this->input->get('jenis');
+		if ($jenis === null) {
+			$jenis = $jns_pegawai;
+		}
+		$jenis_pegawai = [
+			'non_pns' => 'Non PNS',
+			'pns' => 'PNS',
+			'pppk' => 'PPPK',
+			'pppk_pw' => 'PPPK PW',
+		];
+		if (!is_string($jenis) || ($jenis !== '' && !isset($jenis_pegawai[$jenis]))) {
+			show_error('Jenis pegawai tidak valid.', 400);
+		}
+
+		if (!$this->session->userdata('edit_pegawai_all_token')) {
+			//$this->session->set_userdata('edit_pegawai_all_token', bin2hex(random_bytes(32)));
+			$bytes = $this->security->get_random_bytes(32);
+			$token = ($bytes !== FALSE) ? bin2hex($bytes) : md5(uniqid(mt_rand(), true));
+			$this->session->set_userdata('edit_pegawai_all_token', $token);
+		}
+
+		$data['jenis_pegawai'] = $jenis_pegawai;
+		$data['jenis'] = $jenis;
+		$data['pegawai'] = [];
+		$data['list_jabatan'] = $this->Master_model->getlistJabatan();
+		$data['list_puskesmas'] = $this->Master_model->getlistPuskesmas();
+		if ($jenis !== '') {
+			$data['pegawai'] = $this->db
+				->select('id_pegawai, nip, nama, tgl_masuk, id_jabatan, jns_jabatan, klaster, id_puskesmas')
+				->where('jns_pegawai', $jenis)
+				->group_start()
+				->where('is_deleted', 0)
+				->or_where('is_deleted IS NULL', null, false)
+				->group_end()
+				->order_by('nama', 'ASC')
+				->get('mst_pegawai')->result();
+		}
+		$this->load->view('admin/pegawai/edit_data_pegawai_all', $data);
+	}
+
+	private function periksa_akses_edit_pegawai_all()
+	{
+		if (!in_array((string) $this->session->userdata('usergroup'), ['0', '1', '2'], true)) {
+			show_error('Anda tidak berhak mengubah data pegawai.', 403);
+		}
+	}
+
+	public function simpan_data_pegawai_all()
+	{
+		$this->periksa_akses_edit_pegawai_all();
+		if ($this->input->method() !== 'post') {
+			show_error('Metode permintaan tidak diizinkan.', 405);
+		}
+		$token = $this->input->post('edit_pegawai_all_token');
+		$session_token = $this->session->userdata('edit_pegawai_all_token');
+		if (!is_string($token) || !is_string($session_token) || !hash_equals($session_token, $token)) {
+			show_error('Permintaan tidak valid. Muat ulang halaman dan coba lagi.', 403);
+		}
+
+		$jenis = $this->input->post('jenis');
+		if (!in_array($jenis, ['non_pns', 'pns', 'pppk', 'pppk_pw'], true)) {
+			show_error('Jenis pegawai tidak valid.', 400);
+		}
+		$payload = $this->input->post('perubahan');
+		$rows = is_string($payload) ? json_decode($payload, true) : null;
+		if (!is_array($rows) || !$rows) {
+			$this->session->set_flashdata('edit_pegawai_error', 'Tidak ada perubahan atau data yang dikirim tidak valid.');
+			redirect('admin/pegawai/edit_data_pegawai_all/' . $jenis);
+			return;
+		}
+
+		$pilihan = [
+			'id_jabatan' => [],
+			'jns_jabatan' => ['fungsional' => true, 'pelaksana' => true],
+			'klaster' => ['1' => true, '2' => true, '3' => true, '4' => true, '5' => true],
+			'id_puskesmas' => [],
+		];
+		foreach ($this->Master_model->getlistJabatan() as $jabatan) {
+			$pilihan['id_jabatan'][(string) $jabatan->id] = true;
+		}
+		foreach ($this->Master_model->getlistPuskesmas() as $puskesmas) {
+			$pilihan['id_puskesmas'][(string) $puskesmas->id_puskesmas] = true;
+		}
+
+		$updates = [];
+		foreach ($rows as $row) {
+			if (!is_array($row) || !isset($row['id'], $row['fields']) || !is_string($row['id'])
+				|| !ctype_digit($row['id']) || (int) $row['id'] < 1
+				|| !is_array($row['fields']) || !$row['fields'] || isset($updates[$row['id']])) {
+				show_error('Data perubahan pegawai tidak valid.', 400);
+			}
+			foreach ($row['fields'] as $field => $change) {
+				if (!isset($pilihan[$field]) || !is_array($change) || !isset($change['lama'], $change['baru'])
+					|| !is_string($change['lama']) || !is_string($change['baru'])
+					|| !isset($pilihan[$field][$change['baru']])) {
+					show_error('Pilihan data pegawai tidak valid.', 400);
+				}
+			}
+			$updates[$row['id']] = $row['fields'];
+		}
+
+		if (!$this->db->trans_begin()) {
+			$this->session->set_flashdata('edit_pegawai_error', 'Gagal memulai penyimpanan data pegawai.');
+			redirect('admin/pegawai/edit_data_pegawai_all/' . $jenis);
+			return;
+		}
+		ksort($updates, SORT_NUMERIC);
+		foreach ($updates as $id => $fields) {
+			$query = $this->db->query(
+				'SELECT id_jabatan, jns_jabatan, klaster, id_puskesmas FROM mst_pegawai WHERE id_pegawai = ? AND jns_pegawai = ? AND (is_deleted = 0 OR is_deleted IS NULL) FOR UPDATE',
+				[$id, $jenis]
+			);
+			if (!$query || !($pegawai = $query->row())) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('edit_pegawai_error', 'Data pegawai tidak ditemukan atau gagal dibaca. Tidak ada perubahan yang disimpan.');
+				redirect('admin/pegawai/edit_data_pegawai_all/' . $jenis);
+				return;
+			}
+			$data = [];
+			foreach ($fields as $field => $change) {
+				if ((string) $pegawai->$field !== $change['lama']) {
+					$this->db->trans_rollback();
+					$this->session->set_flashdata('edit_pegawai_error', 'Data pegawai telah berubah. Muat ulang dan periksa kembali sebelum menyimpan.');
+					redirect('admin/pegawai/edit_data_pegawai_all/' . $jenis);
+					return;
+				}
+				$data[$field] = $change['baru'];
+			}
+			$this->db->where('id_pegawai', $id)->where('jns_pegawai', $jenis)->update('mst_pegawai', $data);
+		}
+		if ($this->db->trans_status() === false || !$this->db->trans_commit()) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('edit_pegawai_error', 'Gagal menyimpan data pegawai. Tidak ada perubahan yang disimpan.');
+		} else {
+			$this->session->set_flashdata('edit_pegawai_success', count($updates) . ' data pegawai berhasil diperbarui.');
+		}
+		redirect('admin/pegawai/edit_data_pegawai_all/' . $jenis);
+	}
+
 
 	public function ajax_search_pegawai($jns_pegawai = 'non_pns')
 	{
@@ -89,7 +231,7 @@ class Pegawai extends CI_Controller
 		$data['list_puskesmas']    = $this->Master_model->getlistPuskesmas();
 		$data['list_Status']       = $this->Master_model->getlistStatus();
 		$data['list_validator']    = $this->Pegawai_model->getValidator();
-		$data['cutiPegawai']       = $this->Cuti_model->getHistoryCutiPegawai($id_pegawai);
+		//$data['cutiPegawai']       = $this->Cuti_model->getHistoryCutiPegawai($id_pegawai);
 		$data['pegawai'] 		   = $data_pegawai;
 
 
@@ -134,7 +276,7 @@ class Pegawai extends CI_Controller
 		$data['list_puskesmas']    = $this->Master_model->getlistPuskesmas();
 		$data['list_Status']       = $this->Master_model->getlistStatus();
 		$data['list_validator']    = $this->Pegawai_model->getValidator();
-		$data['cutiPegawai']       = $this->Cuti_model->getHistoryCutiPegawai($id_pegawai);
+		//$data['cutiPegawai']       = $this->Cuti_model->getHistoryCutiPegawai($id_pegawai);
 		$data['pegawai'] 		   = $data_pegawai;
 		$data['data_detail_pegawai'] = $this->Pegawai_model->getDataDetailPegawai($nip);
 

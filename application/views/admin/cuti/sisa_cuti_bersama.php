@@ -84,9 +84,7 @@
 
                                 <h5>Sisa Cuti Pegawai</h5>
                                 <div class="table-responsive mt-3">
-                                    <a href="<?php echo base_url(); ?>admin/cuti/sisa_cuti?tahun=2025" class="flat-btn btn-md btn-light"> 2025</a>
-                                    <a href="<?php echo base_url(); ?>admin/cuti/sisa_cuti?tahun=2026" class="flat-btn  btn-md btn-light"> 2026</a>
-                                    <a href="<?php echo base_url(); ?>admin/cuti/cuti_bersama?tahun=2026" class="flat-btn btn-md btn-primary"> Cuti Bersama</a>
+                                    <?php $this->load->view('admin/cuti/filter_sisa_cuti', ['tahun' => $tahun, 'jenisCuti' => $jenisCuti]); ?>
 
                                     <button type="button" class="btn btn-md float-end btn-warning btn-input-cuti" data-bs-toggle="modal" data-bs-target="#modal-report">
                                         Input Sisa Bersama
@@ -156,6 +154,7 @@
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                 </div>
                                                 <div class="modal-body">
+                                                    <input type="hidden" name="tahun" value="<?= $tahun; ?>">
                                                     <input type="hidden" name="id_pegawai" id="pegawai_id">
 
                                                     <div class="mb-2">
@@ -191,6 +190,7 @@
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                 </div>
                                                 <div class="modal-body">
+                                                    <input type="hidden" name="tahun" value="<?= $tahun; ?>">
                                                     <input type="hidden" name="id_pegawai" id="pegawai_id">
 
                                                     <div class="mb-2">

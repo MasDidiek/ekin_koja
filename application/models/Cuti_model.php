@@ -119,6 +119,18 @@ class Cuti_model extends CI_Model
         return $row->hak_total - ($row->hak_terpakai + $row->hak_reserved);
     }
 
+
+    function getHakCutiPegawai($id_pegawai, $tahun, $table = 'ts_hak_cuti_pegawai')
+    {
+        $row = $this->db
+            ->where("id_pegawai", $id_pegawai)
+            ->where("tahun", $tahun)
+            ->get($table)
+            ->row();
+
+        return $row;
+    }
+
     public function get_rekap_cuti_pegawai_by_id(
         $id_pegawai,
         $tahunList = [2025, 2026]
@@ -1035,13 +1047,38 @@ class Cuti_model extends CI_Model
         return $query->result();
     }
 
-    function getHistoryCutiPegawai($id_pegawai)
+    function getHistoryCutiPegawai($id_pegawai, $tahun)
     {
 
-        $sql = "SELECT * FROM ts_pengajuan_cuti WHERE id_pegawai = $id_pegawai  ORDER BY id DESC";
-        $qry = $this->db->query($sql);
-        $row = $qry->result();
+        if($tahun < 2026){
+            $this->db->select(
+                'jns_cuti AS jenis_cuti, id, tgl, tgl_dari, tgl_sampai, hari_cuti, status, jns_hak_cuti, alasan_cuti'
+            );
+             $this->db->where('id_pegawai', $id_pegawai);
+            $this->db->like('tgl_dari', $tahun, 'after');
+            $qry = $this->db->get("ts_cuti");
+            $row = $qry->result();
+
+        }else{
+            $this->db->where('id_pegawai', $id_pegawai);
+            $this->db->where('tahun_hak_cuti', $tahun);
+            $qry = $this->db->get("ts_pengajuan_cuti");
+            $row = $qry->result();
+        }
+
+       
         return $row;
+    }
+
+    function getJnsCuti($jns_cuti)
+    {
+        $this->db->select('jenis_cuti');
+        $this->db->from('mst_cuti');
+        $this->db->where('id', $jns_cuti);
+        $qry = $this->db->get();
+        $row = $qry->row();
+        $jenis_cuti = $row->jenis_cuti;
+        return $jenis_cuti;
     }
 
     public function getHistoryCuti($id_pegawai, $tahun)

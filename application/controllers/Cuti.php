@@ -14,17 +14,27 @@ class Cuti extends CI_Controller
 
     function index()
     {
-        $tahun = $this->uri->segment(3) ?: date('Y');
+        
+
+        $tahun =$this->input->get('tahun');
+
+        if(!$tahun) {
+            $tahun = date('Y');
+        }
         $id_pegawai = $this->session->userdata('id_pegawai');
         $nip = $this->session->userdata('nip');
         //echo $thn_cuti;
-        $data['history'] = $this->Cuti_model->getHistoryCuti($id_pegawai, $tahun);
+        $data['history'] = $this->Cuti_model->getHistoryCutiPegawai($id_pegawai, $tahun);
 
         $data['data_detail'] = $this->Pegawai_model->getDataDetailPegawai($nip);
         $data['pegawai'] = $this->Pegawai_model->getDataEditPegawai($id_pegawai);
+        $data["tahun"] = $tahun;
+        $data['info_hak_cuti'] = $this->Cuti_model->getHakCutiPegawai($id_pegawai, $tahun); 
+        $data['info_hak_cuti_bersama'] = $this->Cuti_model->getHakCutiPegawai($id_pegawai, $tahun, 'ts_hak_cuti_bersama'); 
 
-        $data["tahun"] = [2025, 2026];
-        $data["rekap_hak_cuti"] = $this->Cuti_model->get_rekap_cuti_pegawai_by_id($id_pegawai, $data["tahun"]);
+       // $data["tahun"] = range(2025, (int) date('Y') + 1);
+        
+        //$data["rekap_hak_cuti"] = $this->Cuti_model->get_rekap_cuti_pegawai_by_id($id_pegawai, $data["tahun"]);
         $data['sisa_cuti_bersama'] =  $this->ACM->getHakCutiBersama($id_pegawai, $tahun);
 
         $data['master_cuti'] = $this->Master_model->getlistCuti();
@@ -54,8 +64,65 @@ class Cuti extends CI_Controller
         $tahun = date('Y');
         $id_pegawai = $this->session->userdata("id_pegawai");
         $data["master_cuti"] = $this->Master_model->getlistCuti();
-        $data["tahun"] = [2025, 2026];
-        $data["rekap_hak_cuti"] = $this->Cuti_model->get_rekap_cuti_pegawai_by_id($id_pegawai, $data["tahun"]);
+
+        $range = range(2025, (int) date('Y') + 1);
+
+      $dataListCuti = [];
+
+            foreach ($range as $year) {
+                $getHakCutiTahunan = $this->Cuti_model->getHakCutiPegawai($id_pegawai, $year);
+                $getHakCutiBersama = $this->Cuti_model->getHakCutiPegawai($id_pegawai, $year, 'ts_hak_cuti_bersama');
+
+                // 1. Masukkan data Cuti Tahunan jika ada
+                if (!empty($getHakCutiTahunan)) {
+                    $sisaTahunan = $getHakCutiTahunan->hak_total - ($getHakCutiTahunan->hak_terpakai + $getHakCutiTahunan->hak_reserved);
+
+                    $dataListCuti[$year]['tahunan'] = [
+                        'id'           => $getHakCutiTahunan->id,
+                        'tahun'        => $getHakCutiTahunan->tahun,
+                        'jns_hak_cuti' => $getHakCutiTahunan->jns_hak_cuti, // 'tahunan'
+                        'hak_total'    => (int) $getHakCutiTahunan->hak_total,
+                        'hak_terpakai' => (int) $getHakCutiTahunan->hak_terpakai,
+                        'hak_reserved' => (int) $getHakCutiTahunan->hak_reserved,
+                        'sisa_akhir'   => $sisaTahunan
+                    ];
+                }
+
+                // 2. Masukkan data Cuti Bersama jika ada
+
+               //print_array($getHakCutiBersama);
+                if (!empty($getHakCutiBersama)) {
+                    $sisaBersama = $getHakCutiBersama->hak_total - ($getHakCutiBersama->hak_terpakai + $getHakCutiBersama->hak_reserved);
+
+                    $dataListCuti[$year]['bersama'] = [
+                        'id'           => $getHakCutiBersama->id,
+                        'tahun'        => $getHakCutiBersama->tahun,
+                        'jns_hak_cuti' => 'bersama', // 'bersama'
+                        'hak_total'    => (int) $getHakCutiBersama->hak_total,
+                        'hak_terpakai' => (int) $getHakCutiBersama->hak_terpakai,
+                        'hak_reserved' => (int) $getHakCutiBersama->hak_reserved,
+                        'sisa_akhir'   => $sisaBersama
+                    ];
+                }else{
+                    $dataListCuti[$year]['bersama'] = [
+                        'id'           => null,
+                        'tahun'        => $year,
+                        'jns_hak_cuti' => 'bersama',
+                        'hak_total'    => 0,
+                        'hak_terpakai' => 0,
+                        'hak_reserved' => 0,
+                        'sisa_akhir'   => 0
+                    ];
+                }
+            }
+
+
+
+        $data["tahun_range"] = $range;
+        $data["data_list_cuti"] = $dataListCuti;
+
+
+        //$data["rekap_hak_cuti"] = $this->Cuti_model->get_rekap_cuti_pegawai_by_id($id_pegawai, $data["tahun"]);
         $data['detail_pegawai'] = $this->Pegawai_model->getDetailPegawai($id_pegawai);
         $data['sisa_cuti_bersama'] =  $this->ACM->getHakCutiBersama($id_pegawai, $tahun);
         $this->load->view('cuti/form_pengajuan_cuti', $data);
@@ -141,7 +208,8 @@ class Cuti extends CI_Controller
         $delegasi_tugas          = $this->input->post("delegasi_tugas");
 
 
-        //print_array($this->input->post());
+        // print_array($this->input->post());
+        // exit;
         $this->session->set_userdata($this->input->post());
 
 
@@ -184,33 +252,38 @@ class Cuti extends CI_Controller
         // Default
         $sisaCuti = 0;
         $tipeCutiTahunan = null;
-        // Tentukan tipe hak cuti
-        if ($HakCutiDipakai === 'cuti_bersama') {
-            $jenis_hak_cuti = 'bersama';
-            $HakCutiDipakai = date('Y');
-        } elseif ($HakCutiDipakai !== 'lainnya') {
-            $jenis_hak_cuti = 'tahunan';
-        }else{
-            $jenis_hak_cuti = 'lainnya';
-        }
+
+        $explodeHakCuti = explode('_', $HakCutiDipakai);
+
+        print_array($explodeHakCuti);
+        $jns_hak_cuti   = $explodeHakCuti[0];
+        $tahun_hak_cuti = @$explodeHakCuti[1];
+
+        // echo $jns_hak_cuti;
+        // echo $tahun_hak_cuti;
 
 
 
-        // Jika HakCutiTahun == 'lainnya'
-        // Tidak perlu cek sisa, tapi tetap lanjut proses berikutnya
-        if ($HakCutiDipakai != 'lainnya') {
+       // echo $jns_hak_cuti;
+        if($jns_hak_cuti != 'lainnya'){
+            //selaian hak cuti lainnya, maka cek ke database, apakah sisa cutinya mencukupi
 
-            $sisaCuti = $this->Cuti_model->getSisaCutiTahunan($id_pegawai, $HakCutiDipakai, $jenis_hak_cuti);
+             $sisaCuti = $this->Cuti_model->getSisaCutiTahunan($id_pegawai, $tahun_hak_cuti, $jns_hak_cuti);
 
-            if ($jns_cuti == 1 && $lamaCuti > $sisaCuti) {
-                $this->session->set_flashdata(
+             if($lamaCuti > $sisaCuti) {
+                 $this->session->set_flashdata(
                     'error',
-                    "Sisa cuti $jenis_hak_cuti tahun $HakCutiDipakai tidak mencukupi. Sisa: $sisaCuti hari"
+                    "Sisa cuti $jns_hak_cuti tahun $tahun_hak_cuti tidak mencukupi. Sisa: $sisaCuti hari"
                 );
                 redirect('cuti/buat_pengajuan_cuti');
-                return;
-            }
+               return;
+             }
+
+            
         }
+      
+
+
 
         $this->db->trans_begin();
 
@@ -223,8 +296,8 @@ class Cuti extends CI_Controller
         $dataPengajuan = [
             'id_pegawai'      => $id_pegawai,
             'jenis_cuti'      => $jns_cuti,
-            'jenis_hak_cuti'  => $jenis_hak_cuti,
-            'tahun_hak_cuti'  => $HakCutiDipakai,
+            'jenis_hak_cuti'  => $jns_hak_cuti,
+            'tahun_hak_cuti'  => $tahun_hak_cuti,
             'lama_cuti'       => $lamaCuti,
             'tgl_pengajuan'   => date('Y-m-d'),
             'tgl_mulai'       => $tgl_cuti_dari,
@@ -256,7 +329,7 @@ class Cuti extends CI_Controller
                 $this->db->insert('ts_pengajuan_cuti_detail', [
                     'id_pengajuan_cuti' => $id_pengajuan,
                     'tgl_cuti'          => $tgl,
-                    'tahun_hak_cuti'    => $HakCutiDipakai
+                    'tahun_hak_cuti'    => $tahun_hak_cuti
                 ]);
             }
         }
@@ -295,7 +368,7 @@ class Cuti extends CI_Controller
             |--------------------------------------------------------------------------
             */
 
-        if ($HakCutiDipakai != 'lainnya') {
+        if ($jns_hak_cuti != 'lainnya') {
 
             $saldo_sebelum = $sisaCuti;
             $saldo_sesudah = $saldo_sebelum - $lamaCuti;
@@ -315,7 +388,7 @@ class Cuti extends CI_Controller
 
             $this->db->insert('ts_log_mutasi_cuti', [
                 'id_pegawai'         => $id_pegawai,
-                'tahun'              => $HakCutiDipakai,
+                'tahun'              => $tahun_hak_cuti,
                 'id_pengajuan_cuti'  => $id_pengajuan,
                 'tipe'               => 'reserve',
                 'jumlah'             => $lamaCuti,
@@ -332,17 +405,17 @@ class Cuti extends CI_Controller
             |--------------------------------------------------------------------------
             */
 
-        if ($jenis_hak_cuti == 'tahunan') {
+        if ($jns_hak_cuti == 'tahunan') {
 
             $this->db->set('hak_reserved', 'hak_reserved+' . $lamaCuti, false);
             $this->db->where('id_pegawai', $id_pegawai);
-            $this->db->where('tahun', $HakCutiDipakai);
+            $this->db->where('tahun', $tahun_hak_cuti);
             $this->db->update('ts_hak_cuti_pegawai');
-        } else if ($jenis_hak_cuti == 'bersama') {
+        } else if ($jns_hak_cuti == 'bersama') {
 
             $this->db->set('hak_reserved', 'hak_reserved+' . $lamaCuti, false);
             $this->db->where('id_pegawai', $id_pegawai);
-            $this->db->where('tahun', $HakCutiDipakai);
+            $this->db->where('tahun', $tahun_hak_cuti);
             $this->db->update('ts_hak_cuti_bersama');
         }
 
@@ -818,22 +891,34 @@ class Cuti extends CI_Controller
                         ->where('tahun', $hak_tahun)
                         ->get('ts_hak_cuti_pegawai')
                         ->row();
+
+                            
+                    $saldo_sebelum = $rowHak->hak_total - ($rowHak->hak_terpakai + $rowHak->hak_reserved);
+
+                    // 4. Lepaskan reserve
+                    $this->db->set('hak_reserved', 'hak_reserved - ' . $lama_cuti, false);
+                    $this->db->where('id_pegawai', $id_pegawai);
+                    $this->db->where('tahun', $hak_tahun);
+                    $this->db->update('ts_hak_cuti_pegawai');
+
                 }else{
                     $rowHak = $this->db
                         ->where('id_pegawai', $id_pegawai)
                         ->where('tahun', $hak_tahun)
                         ->get('ts_hak_cuti_bersama')
                         ->row();
+
+                                    
+                    $saldo_sebelum = $rowHak->hak_total - ($rowHak->hak_terpakai + $rowHak->hak_reserved);
+
+                    // 4. Lepaskan reserve
+                    $this->db->set('hak_reserved', 'hak_reserved - ' . $lama_cuti, false);
+                    $this->db->where('id_pegawai', $id_pegawai);
+                    $this->db->where('tahun', $hak_tahun);
+                    $this->db->update('ts_hak_cuti_bersama');
+
                 }
 
-
-                $saldo_sebelum = $rowHak->hak_total - ($rowHak->hak_terpakai + $rowHak->hak_reserved);
-
-                // 4. Lepaskan reserve
-                $this->db->set('hak_reserved', 'hak_reserved - ' . $lama_cuti, false);
-                $this->db->where('id_pegawai', $id_pegawai);
-                $this->db->where('tahun', $hak_tahun);
-                $this->db->update('ts_hak_cuti_pegawai');
 
                 $saldo_sesudah = $saldo_sebelum + $lama_cuti;
 

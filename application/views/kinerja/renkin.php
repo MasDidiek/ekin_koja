@@ -225,20 +225,20 @@
   </div>
 <?php endif; ?>
 
-                    <ul class="nav nav-tabs" id="renkin-tabs" role="tablist">
-                      <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="tab-kinerja" data-bs-toggle="tab" data-bs-target="#kinerja-utama" type="button" role="tab" aria-controls="kinerja-utama" aria-selected="true">Kinerja Utama</button>
-                      </li>
-                      <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-perilaku" data-bs-toggle="tab" data-bs-target="#perilaku" type="button" role="tab" aria-controls="perilaku" aria-selected="false">Perilaku / Sikap</button>
-                      </li>
-                      <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-lampiran" data-bs-toggle="tab" data-bs-target="#lampiran" type="button" role="tab" aria-controls="lampiran" aria-selected="false">Lampiran</button>
-                      </li>
-                    </ul>
-                    <div class="tab-content">
-                    <div class="tab-pane fade show active" id="kinerja-utama" role="tabpanel" aria-labelledby="tab-kinerja">
-                    <div class="mt-4" style="max-height: 750px; overflow-y: auto; padding-right: 4px;">
+              <ul class="nav nav-tabs" id="renkin-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="tab-kinerja" data-bs-toggle="tab" data-bs-target="#kinerja-utama" type="button" role="tab" aria-controls="kinerja-utama" aria-selected="true">Kinerja Utama</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="tab-perilaku" data-bs-toggle="tab" data-bs-target="#perilaku" type="button" role="tab" aria-controls="perilaku" aria-selected="false">Perilaku / Sikap</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="tab-lampiran" data-bs-toggle="tab" data-bs-target="#lampiran" type="button" role="tab" aria-controls="lampiran" aria-selected="false">Lampiran</button>
+                </li>
+              </ul>
+              <div class="tab-content">
+              <div class="tab-pane fade show active" id="kinerja-utama" role="tabpanel" aria-labelledby="tab-kinerja">
+              <div class="mt-4" style="max-height: 750px; overflow-y: auto; padding-right: 4px;">
 
 
 
@@ -945,6 +945,35 @@
           $('.input-renkin-atasan').on('click', function() {
                 var renkinId = $(this).data('id');
                 $('#id_renkin').val(renkinId);
+
+                $.ajax({
+                  type: 'GET',
+                  url: '<?= site_url('kinerja/getDataEdtRenkin') ?>',
+                  dataType: 'json',
+                  data: {
+                    id_renkin: renkinId
+                  },
+                  success: function(response) {
+                    if (response.status) {
+                      var data = response.data;
+                      var rencana_hasil_kerja = data.rencana_hasil_kerja;
+                      var renkin_atasan = data.renkin_atasan;
+
+                      $("#rencana_hasil").val(rencana_hasil_kerja);
+                      $("#renkin_atasan").val(renkin_atasan);
+
+                      
+                      // Lakukan sesuatu dengan data jika diperlukan
+                    } else {
+                      alert(response.message || 'Detail Renkin tidak ditemukan.');
+                    }
+                  },
+                  error: function() {
+                    alert('Gagal mengambil detail Renkin. Silakan coba kembali.');
+                  }
+                });
+
+                $('#modalInputRenkinAtasan').modal('show');
           });
 
 

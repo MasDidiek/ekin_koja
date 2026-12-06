@@ -21,6 +21,14 @@ class Setting extends CI_Controller
 		$this->load->view('admin/setting/main', $data);
 	}
 
+	function delete_menu($id_menu){
+		$this->db->where('id_menu', $id_menu);
+		$this->db->delete('mst_menu');
+		$this->session->set_flashdata('message', 'Data berhasil dihapus');
+		redirect('admin/setting/menu');
+
+	}
+
 
 	function insert_menu()
 	{

@@ -96,9 +96,19 @@
               </nav>
               <h4 class="fw-bold m-0 text-dark">Detail Data Pegawai</h4>
             </div>
+
+            <div>
+             <?php if (in_array((string) $this->session->userdata('usergroup'), ['0', '1', '2'], true)
+                 && in_array($jns_pegawai, ['non_pns', 'pns', 'pppk', 'pppk_pw'], true)) : ?>
+             <a href="<?php echo base_url(); ?>admin/pegawai/edit_data_pegawai_all/<?php echo $jns_pegawai; ?>" class="btn btn-info waves-effect float-end ms-2">
+              <i class="ti ti-edit"></i> Edit Pegawai
+            </a>
+             <?php endif; ?>
+
             <a href="<?php echo base_url(); ?>admin/pegawai/add_pegawai/<?php echo $jns_pegawai; ?>" class="btn btn-primary waves-effect float-end ml-2">
               <i class="ti ti-plus"></i> Input Pegawai Baru
             </a>
+            </div>
           </div>
 
           <!-- Main Card Component -->

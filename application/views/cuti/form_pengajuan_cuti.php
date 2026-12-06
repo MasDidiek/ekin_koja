@@ -97,32 +97,9 @@
 
 
           $listPegawaiPengganti = $this->Cuti_model->getListPegawaiPenggantiCuti($id_pegawai, $id_jabatan);
-          $sisaTahun2025 = $rekap_hak_cuti['2025']['sisa'];
-          $sisaTahun2026 = $rekap_hak_cuti['2026']['sisa'];
 
-          $sisa2025 = (int) $sisaTahun2025;
-          $sisa2026 = (int) $sisaTahun2026;
+    
 
-          // default
-          $checked2025 = '';
-          $checked2026 = '';
-          $disabled2025 = '';
-          $disabled2026 = '';
-
-          // logic disabled
-          if ($sisa2025 <= 0) {
-            $disabled2025 = 'disabled';
-          }
-          if ($sisa2026 <= 0) {
-            $disabled2026 = 'disabled';
-          }
-
-          // logic auto checked
-          if ($sisa2025 > 0 && $sisa2026 <= 0) {
-            $checked2025 = 'checked';
-          } elseif ($sisa2026 > 0 && $sisa2025 <= 0) {
-            $checked2026 = 'checked';
-          }
 
           ?>
 
@@ -175,18 +152,44 @@
                     </div>
                   </div>
 
+                  <?php
+                    $tahun_ini = date('Y');
+                  ?>
+               
                   <div class="col-md-3 col-sm-6 col-6 mt-3">
                     <!-- Hak Cuti -->
                     <div class="mb-3">
                       <label class="form-label">Hak Cuti yang Digunakan</label>
-                      <select name="hak_cuti" id="hak_cuti" class="form-control">
-                        <option value="2025">2025 &nbsp; (<?= $sisa2025; ?> hari)</option>
-                        <option value="2026">2026 &nbsp; (<?= $sisa2026; ?> hari)</option>
-                        <?php if ($sisa_cuti_bersama) : ?>
-                          <option value="cuti_bersama">Cuti Bersama &nbsp; (<?= $sisaCuber; ?> hari)</option>
+                     <select name="hak_cuti" id="hak_cuti" class="form-control">
+                        <option value="">-- Pilih Jenis / Tahun Cuti --</option>
+
+                        <?php if (!empty($data_list_cuti)) : ?>
+                          <?php foreach ($data_list_cuti as $tahun => $jenis) : ?>
+                            
+
+                            <!-- 1. Cuti Tahunan -->
+                            <?php if (isset($jenis['tahunan']) && !empty($jenis['tahunan']['id'])) : ?>
+                              <?php $sisaTahunan = $jenis['tahunan']['sisa_akhir']; ?>
+                              <option value="tahunan_<?= $tahun; ?>" <?= ($sisaTahunan <= 0) ? 'disabled' : ''; ?>>
+                                Cuti Tahunan <?= $tahun; ?> &nbsp; (<?= $sisaTahunan; ?> hari)
+                              </option>
+                            <?php endif; ?>
+
+                            <!-- 2. Cuti Bersama (Cek apakah data ID-nya ada di database) -->
+                            <?php if (isset($jenis['bersama']) ) : ?>
+                              <?php $sisaBersama = $jenis['bersama']['sisa_akhir']; ?>
+                              <option value="bersama_<?= $tahun; ?>" <?= ($sisaBersama <= 0) ? 'disabled' : ''; ?>>
+                                Cuti Bersama <?= $tahun; ?> &nbsp; (<?= $sisaBersama; ?> hari)
+                              </option>
+                            <?php endif; ?>
+
+                          <?php endforeach; ?>
                         <?php endif; ?>
-                        <option value="lainnya">Lainnya (CAP, Sakit, Bersalin)</option>
+
+                        <option value="lainnya_<?=$tahun_ini;?>">Lainnya (CAP, Sakit, Bersalin)</option>
                       </select>
+
+
                     </div>
 
                   </div>

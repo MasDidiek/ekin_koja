@@ -1,6 +1,8 @@
 <?php
 $pegawai = $detail_pegawai[0];
 $penilai = $validator[0] ?? null;
+
+//print_array($kapus);
 $atasan = $atasan_penilai[0] ?? null;
 $rating_labels = ['diatas' => 'DI ATAS EKSPEKTASI', 'sesuai' => 'SESUAI EKSPEKTASI', 'dibawah' => 'DI BAWAH EKSPEKTASI'];
 $predikat_labels = ['SB' => 'SANGAT BAIK', 'B' => 'BAIK', 'BP' => 'BUTUH PERBAIKAN', 'K' => 'KURANG', 'KS' => 'SANGAT KURANG'];
@@ -77,6 +79,10 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         break-inside: avoid;
         page-break-inside: avoid;
       }
+    }
+
+    .text-uppercase{
+      text-transform: uppercase;
     }
 
     .header-title {
@@ -156,6 +162,7 @@ $tanggal_cetak = format_full(date('Y-m-d'));
   <!-- HALAMAN 1: PORTRAIT -->
   <div class="page-portrait">
     <div class="header-title">
+      <img src="<?php echo base_url();?>assets/images/garuda.png" alt="garuda" width="100"><br>
       DOKUMEN EVALUASI KINERJA PEGAWAI<br>
       PERIODE : <?= html_escape($map_periode[$periode]['judul']) ?>
     </div>
@@ -173,6 +180,41 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         </td>
       </tr>
 
+      
+      <?php
+
+      //print_array($kapus);
+      $jns_jabatan = $pegawai->jns_jabatan;
+      if($jns_jabatan == 'fungsional') {
+          $nama_atasan = $kapus->nama;
+          $nip_atasan  = $kapus->nip;
+          $golongan_atasan = $kapus->golongan ?? '';
+          $jabatan_atasan = $kapus->jabatan ?? 'KEPALA PUSKESMAS';
+          $puskesmas_atasan = $kapus->puskesmas ?? 'PUSKESMAS KOJA';
+
+          $nama_atasan_penilai = 'MURNIASI HUTAPEA';
+          $nip_atasan_penilai = '197605072006042006'; // Replace with the actual NIP if available
+          $golongan_atasan_penilai = 'PEMBINA/(IV/A)'; // Replace with the actual golongan if available
+          $jabatan_atasan_penilai = 'KEPALA SUKU DINAS'; // Replace with the actual jabatan if available
+          $puskesmas_atasan_penilai = 'SUKU DINAS KESEHATAN KOTA ADM. JAKARTA UTARA'; // Replace with the actual puskesmas if available
+      }else{
+          $nama_atasan = $penilai->nama;
+          $nip_atasan  = $penilai->nip;
+          $golongan_atasan = $penilai->golongan ?? '';
+          $jabatan_atasan = $penilai->jabatan ?? '';
+          $puskesmas_atasan = $penilai->puskesmas ?? '';
+
+          $nama_atasan_penilai =  $kapus->nama;
+          $nip_atasan_penilai =  $kapus->nip; // Replace with the actual NIP if available
+          $golongan_atasan_penilai = $kapus->golongan ?? ''; // Replace with the actual golongan if available
+          $jabatan_atasan_penilai = 'KEPALA PUSKESMAS'; // Replace with the actual jabatan if available
+          $puskesmas_atasan_penilai = 'PUSKESMAS KOJA'; // Replace with the actual puskesmas if available
+
+
+      }
+
+?>
+
       <!-- 1. PEGAWAI YANG DINILAI -->
       <tr>
         <td rowspan="6" class="bg-cyan text-center v-middle" style="width: 30px;">1.</td>
@@ -181,7 +223,7 @@ $tanggal_cetak = format_full(date('Y-m-d'));
       <tr>
         <td style="width: 210px;">NAMA</td>
         <td style="width: 15px;" class="text-center">:</td>
-        <td><?= html_escape($pegawai->nama ?: '-'); ?></td>
+        <td class="text-uppercase"><?= html_escape($pegawai->nama ?: '-'); ?></td>
       </tr>
       <tr>
         <td>NIP</td>
@@ -196,12 +238,12 @@ $tanggal_cetak = format_full(date('Y-m-d'));
       <tr>
         <td>JABATAN</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($pegawai->jabatan ?: '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($pegawai->jabatan ?: '-'); ?></td>
       </tr>
       <tr>
         <td>UNIT KERJA</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($pegawai->puskesmas ?: '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($pegawai->puskesmas ?: '-'); ?></td>
       </tr>
 
       <!-- 2. PEJABAT PENILAI KINERJA -->
@@ -212,27 +254,27 @@ $tanggal_cetak = format_full(date('Y-m-d'));
       <tr>
         <td>NAMA</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($penilai->nama ?? '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($nama_atasan); ?></td>
       </tr>
       <tr>
         <td>NIP</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($penilai->nip ?? '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($nip_atasan); ?></td>
       </tr>
       <tr>
         <td>PANGKAT/GOL. RUANG</td>
         <td class="text-center">:</td>
-        <td><?= html_escape(($penilai->golongan ?? '') ?: '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($golongan_atasan); ?></td>
       </tr>
       <tr>
         <td>JABATAN</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($penilai->jabatan ?? '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($jabatan_atasan); ?></td>
       </tr>
       <tr>
         <td>UNIT KERJA</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($penilai->puskesmas ?? '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($puskesmas_atasan); ?></td>
       </tr>
 
       <!-- 3. ATASAN PEJABAT PENILAI KINERJA -->
@@ -243,27 +285,27 @@ $tanggal_cetak = format_full(date('Y-m-d'));
       <tr>
         <td>NAMA</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($atasan->nama ?? '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($nama_atasan_penilai); ?></td>
       </tr>
       <tr>
         <td>NIP</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($atasan->nip ?? '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($nip_atasan_penilai); ?></td>
       </tr>
       <tr>
         <td>PANGKAT/GOL. RUANG</td>
         <td class="text-center">:</td>
-        <td><?= html_escape(($atasan->golongan ?? '') ?: '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($golongan_atasan_penilai); ?></td>
       </tr>
       <tr>
         <td>JABATAN</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($atasan->jabatan ?? '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($jabatan_atasan_penilai); ?></td>
       </tr>
       <tr>
         <td>UNIT KERJA</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($atasan->puskesmas ?? '-'); ?></td>
+        <td  class="text-uppercase"><?= html_escape($puskesmas_atasan_penilai); ?></td>
       </tr>
 
       <!-- 4. EVALUASI KINERJA -->
@@ -274,12 +316,12 @@ $tanggal_cetak = format_full(date('Y-m-d'));
       <tr>
         <td>CAPAIAN KINERJA ORGANISASI</td>
         <td class="text-center">:</td>
-        <td>Belum tersedia</td>
+        <td  class="text-uppercase">Belum tersedia</td>
       </tr>
       <tr>
         <td>PREDIKAT KINERJA PEGAWAI</td>
         <td class="text-center">:</td>
-        <td><?= html_escape($predikat); ?></td>
+        <td  class="text-uppercase"><?= html_escape($predikat); ?></td>
       </tr>
 
       <!-- 5. CATATAN/REKOMENDASI -->
@@ -299,15 +341,16 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         Jakarta, <?= html_escape($tanggal_cetak); ?><br>
         Pegawai yang dinilai
         <div class="ttd-space"></div>
-        <?= html_escape($pegawai->nama ?: '-'); ?><br>
-        NIP <?= html_escape($pegawai->nip ?: '-'); ?>
+         <span  class="text-uppercase"><?= html_escape($pegawai->nama ?: '-'); ?></span>  <br>
+        NIP <span  class="text-uppercase"><?= html_escape($pegawai->nip ?: '-'); ?></span>
       </div>
       <div class="ttd-box">
         Jakarta, <?= html_escape($tanggal_cetak); ?><br>
         Pejabat penilai kinerja
         <div class="ttd-space"></div>
-        <?= html_escape($penilai->nama ?? '-'); ?><br>
-        NIP <?= html_escape($penilai->nip ?? '-'); ?>
+        <span  class="text-uppercase"><?= html_escape($nama_atasan); ?></span><br>
+        NIP <span  class="text-uppercase"><?= html_escape($nip_atasan); ?></span> 
+       
       </div>
     </div>
   </div>
@@ -342,7 +385,7 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         <td><?= html_escape($pegawai->nama ?: '-'); ?></td>
         <td class="text-center">1</td>
         <td style="width: 140px;">NAMA</td>
-        <td><?= html_escape($penilai->nama ?? '-'); ?></td>
+        <td><?= html_escape($nama_atasan); ?></td>
       </tr>
       <tr>
         <td class="text-center">2</td>
@@ -350,7 +393,7 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         <td><?= html_escape($pegawai->nip ?: '-'); ?></td>
         <td class="text-center">2</td>
         <td>NIP</td>
-        <td><?= html_escape($penilai->nip ?? '-'); ?></td>
+        <td><?= html_escape($nip_atasan); ?></td>
       </tr>
       <tr>
         <td class="text-center">3</td>
@@ -358,7 +401,7 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         <td><?= html_escape($pegawai->golongan ?: '-'); ?></td>
         <td class="text-center">3</td>
         <td>PANGKAT/GOL. RUANG</td>
-        <td><?= html_escape(($penilai->golongan ?? '') ?: '-'); ?></td>
+        <td><?= html_escape($golongan_atasan ?? '-'); ?></td>
       </tr>
       <tr>
         <td class="text-center">4</td>
@@ -366,7 +409,7 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         <td><?= html_escape($pegawai->jabatan ?: '-'); ?></td>
         <td class="text-center">4</td>
         <td>JABATAN</td>
-        <td><?= html_escape($penilai->jabatan ?? '-'); ?></td>
+        <td><?= html_escape($jabatan_atasan ?? '-'); ?></td>
       </tr>
       <tr>
         <td class="text-center">5</td>
@@ -374,7 +417,7 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         <td><?= html_escape($pegawai->puskesmas ?: '-'); ?></td>
         <td class="text-center">5</td>
         <td>UNIT KERJA</td>
-        <td><?= html_escape($penilai->puskesmas ?? '-'); ?></td>
+        <td><?= html_escape($puskesmas_atasan ?: '-'); ?></td>
       </tr>
       <tr>
         <td colspan="6" class="bg-cyan">CAPAIAN KINERJA ORGANISASI*</td>
@@ -542,8 +585,8 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         <table style="margin-top: 10px;">
             <colgroup>
                 <col style="width: 3.5%;">
-                <col style="width: 49.5%;">
-                <col style="width: 47%;">
+                <col style="width: 20.5%;">
+                <col style="width: 26%;">
             </colgroup>
             <thead>
                 <tr class="bg-header">
@@ -553,15 +596,16 @@ $tanggal_cetak = format_full(date('Y-m-d'));
             </thead>
             <tbody>
                 <?php if ($perilaku_belum_lengkap): ?>
-                    <tr><td colspan="4">Penilaian perilaku <?= html_escape($periode); ?> belum ada atau belum lengkap.</td></tr>
+                    <tr>
+                      <td colspan="4">Penilaian perilaku <?= html_escape($periode); ?> belum ada atau belum lengkap.</td></tr>
                 <?php endif; ?>
                 <?php if (!empty($perilaku_tahunan)): ?>
                     <?php foreach ($perilaku_tahunan as $index => $perilaku): ?>
                         <tr>
                             <td rowspan="2" class="text-center v-middle"><?= $index + 1 ?></td>
-                            <td class="font-bold"><?= html_escape($perilaku->sub_kategori) ?></td>
-                            <td class="bg-header font-bold">Ekspektasi Khusus Pimpinan :</td>
-                            <td class="bg-header font-bold">Umpan Balik :</td>
+                            <td class="font-bold" width="40.5%"><?= html_escape($perilaku->sub_kategori) ?></td>
+                            <td class="bg-header font-bold" width="30.5%">Ekspektasi Khusus Pimpinan :</td>
+                            <td class="bg-header font-bold" width="30.5%">Umpan Balik :</td>
                         </tr>
                         <tr>
                             <td style="white-space: pre-line;"><?= html_escape($perilaku->panduan_perilaku ?: '-') ?></td>
@@ -603,8 +647,8 @@ $tanggal_cetak = format_full(date('Y-m-d'));
         Jakarta, <?= html_escape($tanggal_cetak); ?><br>
         Pejabat penilai kinerja
         <div class="ttd-space"></div>
-        <?= html_escape($penilai->nama ?? '-'); ?><br>
-        NIP <?= html_escape($penilai->nip ?? '-'); ?>
+        <?= html_escape($nama_atasan ?? '-'); ?><br>
+        NIP <?= html_escape($nip_atasan ?? '-'); ?>
       </div>
     </div>
 

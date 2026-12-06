@@ -51,6 +51,8 @@
                             <td class="text-center">
                                 <button type="button" class="btn btn-sm text-info" data-menu-action="edit" data-menu-id="' . $id_menu . '" data-menu-name="' . htmlspecialchars($menu_name, ENT_QUOTES, 'UTF-8') . '" data-menu-url="' . htmlspecialchars($menu[$i]->link, ENT_QUOTES, 'UTF-8') . '" data-menu-controller="' . htmlspecialchars($menu[$i]->controller, ENT_QUOTES, 'UTF-8') . '" data-menu-icon="' . htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') . '" data-bs-toggle="modal" data-bs-target="#modal-report">
                                 <i class="fa-solid fa-pen-to-square"></i>&nbsp;  Edit </button>
+                                <a href="'.base_url().'admin/setting/delete_menu/' . $id_menu . '" class="text-danger" onClick="return confirm(\'Apakah anda yakin menghapus menu ini?\');" >
+                                <i class="fa-solid fa-trash"></i>&nbsp;  Delete</a>
                             </td>
             
                         </tr>

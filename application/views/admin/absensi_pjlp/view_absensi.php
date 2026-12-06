@@ -68,6 +68,10 @@
       color: #1864ab;
     }
 
+    .text-slate {
+      color: #495057 !important;
+    }
+
     /* Footer / Summary Row */
     .table-summary {
       background-color: #f8f9fa;
@@ -361,9 +365,9 @@
                               $p_awal = 0;
                             }
 
-                            if($shift=='OFF'){
+                            if ($shift == 'OFF') {
                               $class_shift = 'bg-danger-subtle text-danger border';
-                            }else{
+                            } else {
                               $class_shift = 'bg-success-subtle text-success';
                             }
 
@@ -384,6 +388,14 @@
                               $pulang_display = '<span class="badge bg-success-subtle text-success fw-semibold">' . $pulang . '</span>';
                             }
 
+
+                            if ($masuk == 'ALPHA') {
+                              $masuk_display = '<span class="badge bg-danger-subtle text-danger fw-semibold">ALPA</span>';
+                              $pulang_display = '<span class="badge bg-danger-subtle text-danger fw-semibold">ALPA</span>';
+                            }
+
+
+
                             // Formatting Tombol Aksi
                             if (empty($masuk) || $masuk == '-') {
                               $btn_absen_masuk = '<button type="button" value="' . $tanggal . '" class="btn btn-sm btn-light-primary input_absen_manual" data-bs-toggle="modal" data-bs-target="#insert-absensi-modal" title="Tambah Absen"><i class="fa-solid fa-plus"></i></button>';
@@ -401,26 +413,26 @@
                               <td class="text-center fw-medium"><?= format_view($tanggal); ?></td>
                               <td class="text-center"><?= $hari; ?></td>
                               <td class="text-center"><span class="badge <?= $class_shift; ?> fs-2"><?= $shift; ?></span>
-                              <br>  <span class="text-muted fs-1"><?= $jam_masuk ?>  - <?= $jam_pulang ?></span>
-                             </td>
+                                &nbsp; <span class="text-muted fs-1"><?= $jam_masuk ?> - <?= $jam_pulang ?></span>
+                              </td>
                               <!-- <td class="text-center text-muted"></td>
                               <td class="text-center text-muted"></td> -->
                               <td class="text-center align-middle">
-                                  <div class="position-relative d-flex align-items-center justify-content-center w-100">
-                                    <span><?= $masuk_display; ?></span>
-                                    <div class="position-absolute" style="right: 0;">
-                                      <?= $btn_absen_masuk; ?>
-                                    </div>
+                                <div class="position-relative d-flex align-items-center justify-content-center w-100 text-slate">
+                                  <span><?= $masuk_display; ?></span>
+                                  <div class="position-absolute" style="right: 0;">
+                                    <?= $btn_absen_masuk; ?>
                                   </div>
-                                </td>
-                                <td class="text-center align-middle">
-                                  <div class="position-relative d-flex align-items-center justify-content-center w-100">
-                                    <span><?= $pulang_display; ?></span>
-                                    <div class="position-absolute" style="right: 0;">
-                                      <?= $btn_absen_keluar; ?>
-                                    </div>
+                                </div>
+                              </td>
+                              <td class="text-center align-middle">
+                                <div class="position-relative d-flex align-items-center justify-content-center w-100 text-slate">
+                                  <span><?= $pulang_display; ?></span>
+                                  <div class="position-absolute" style="right: 0;">
+                                    <?= $btn_absen_keluar; ?>
                                   </div>
-                                </td>
+                                </div>
+                              </td>
 
 
                               <td class="text-center"><?= $telat > 0 ? '<span class="text-danger fw-bold">' . $telat . '</span>' : '-'; ?></td>
@@ -532,79 +544,59 @@
                 <tbody>
                   <?php
 
-                  # print_array($absensi_raw);
+                  // print_array($absensi_raw);
+                  if (!empty($absensi_raw)) : ?>
+                    <?php
+                    // 1. Urutkan berdasarkan tanggal (ascending)
+                    usort($absensi_raw, function ($a, $b) {
+                      return strtotime($a->tanggal) - strtotime($b->tanggal);
+                    });
 
+                    $current_date = '';
 
-                  $today = date('Y-m-d');
+                    // 2. Gunakan foreach agar lebih efisien & mudah dibaca
+                    foreach ($absensi_raw as $row) :
+                      $id       = $row->id;
+                      $tanggal  = format_view($row->tanggal);
+                      $jam      = date('H:i:s', strtotime($row->tanggal));
 
-                  //print_array($data_absensi);
-                  $initial_date = '';
-                  if (!empty($absensi_raw)) {
-                    $initial_date = $absensi_raw[0]->tanggal;
+                      // Tentukan badge status
+                      if ($row->status == 0) {
+                        $flag = '<span class="badge bg-success-subtle text-success">MSK</span>';
+                      } else {
+                        $flag = '<span class="badge bg-danger-subtle text-danger">KEL</span>';
+                      }
 
-                    $initial_date = format_view($initial_date);
-                  }
+                      // 3. Cetak header tanggal setiap kali tanggal berubah (termasuk baris pertama)
+                      if ($current_date !== $tanggal) :
+                        $current_date = $tanggal;
+                    ?>
+                        <tr class="bg-light">
+                          <td colspan="2" style="text-align:left;" class="badge bg-info-subtle text-info">
+                            <strong><?= format_full($tanggal); ?></strong>
+                          </td>
+                          <td>
+                            <a href="<?= base_url("admin/presensi/clear_duplicate/{$tanggal}/{$id_pjlp}/{$id_pegawai}"); ?>">Clear</a>
+                          </td>
+                        </tr>
+                      <?php endif; ?>
 
-                  echo ' <tr>
-                                                    <td style="text-align:left" class="badge bg-indigo-lt">
-                                                    <strong>' . format_full($initial_date) . '</strong>
+                      <!-- Baris detail absensi -->
+                      <tr id="row<?= $id; ?>">
+                        <td align="center"><?= $jam; ?></td>
+                        <td align="center" id="td_<?= $id; ?>"><?= $flag; ?></td>
+                        <td align="center">
+                          <button type="button" value="<?= $id; ?>" class="btn btn-xs btn-info btn-ubah-status">Ubah</button>
+                          <button type="button" value="<?= $id; ?>" class="btn btn-xs btn-danger delete_raw_absen">Hapus</button>
+                        </td>
+                      </tr>
+                    <?php endforeach; ?>
+                  <?php else : ?>
+                    <tr>
+                      <td colspan="3" align="center" class="text-muted">Tidak ada data absensi.</td>
+                    </tr>
+                  <?php endif; ?>
 
-                                                    </td>
-                                                    <td  colspan="2" >  <a href="' . base_url() . 'admin/presensi/clear_duplicate/' . $initial_date . '/' . $id_pjlp . '/' . $id_pegawai . '">Clear</a></td>
-                                            </tr>';
-
-
-                  //  print_array($absensi_raw);
-                  for ($b = 0; $b < count($absensi_raw); $b++) {
-
-                    $absen_for = $absensi_raw[$b]->status;
-                    $id       = $absensi_raw[$b]->id;
-                    $pin       = $absensi_raw[$b]->pin;
-
-
-                    if ($absen_for == 0) {
-                      $flag = '<span class="badge bg-success-subtle text-success">MSK</span>';
-                      $change_to = 1;
-                    } else {
-                      $flag = '<span class="badge bg-danger-subtle text-danger">KEL</span>';
-                      $change_to = 0;
-                    }
-
-
-                    $date = $absensi_raw[$b]->tanggal;
-                    $tanggal = format_view($date);
-
-                    if ($initial_date <> $tanggal) {
-                      echo '
-                                                <tr class="bg-light">
-                                                    <td colspan="2" style="text-align:left" class="badge bg-info-subtle text-info"">
-                                                    <strong>' . format_full($tanggal) . '</strong>
-
-                                                    </td>
-                                                <td  colspan="2" > </td>
-                                                </tr>';
-                    }
-
-
-
-                    // hapus_absen
-
-
-                    echo '
-                                                <tr id="row' . $id . '">
-                                                        <td align="center">' . date('H:i:s', strtotime($absensi_raw[$b]->tanggal)) . '</td>
-                                                        <td align="center" id="td_' . $id . '">' . $flag . '</td>
-                                                        <td align="center">
-                                                            <button type="button" value="' . $id . '" class="btn btn-xs btn-info btn-ubah-status">Ubah</button>
-                                                            <button type="button" value="' . $id . '" class="btn btn-xs btn-danger delete_raw_absen">Hapus</button>
-                                                    </td>
-
-
-                                                    </tr> ';
-
-                    $initial_date = $tanggal;
-                  }
-                  ?>
 
                 </tbody>
               </table>
@@ -661,40 +653,48 @@
 
 
 <script>
-   
-
-
-      $(".btn-ubah-status").click(function() {
-        var id = $(this).val();
-
-        $.ajax({
-          type: 'POST',
-          url: '<?php echo base_url(); ?>admin/presensi/ubah_status_absen',
-          data: 'id=' + id,
-          success: function(msg) {
-            $("#td_" + id).html(msg);
-          }
-        })
-
-
-  });
-
-  $(".delete_raw_absen").click(function() {
+  $(".btn-ubah-status").click(function() {
     var id = $(this).val();
 
     $.ajax({
       type: 'POST',
-      url: '<?php echo base_url(); ?>admin/presensi/delete_absensi_raw',
+      url: '<?php echo base_url(); ?>admin/presensi/ubah_status_absen',
       data: 'id=' + id,
       success: function(msg) {
-        $(this).fadeOut();
         $("#td_" + id).html(msg);
-
       }
     })
 
 
   });
+
+  $(document).on("click", ".delete_raw_absen", function() {
+    var id = $(this).val();
+    var row = $("#row" + id); // Tangkap elemen baris <tr> berdasarkan ID
+
+    // Opsional: Konfirmasi sebelum menghapus agar tidak terklik tidak sengaja
+    if (!confirm("Yakin ingin menghapus data absensi ini?")) {
+      return false;
+    }
+
+    $.ajax({
+      type: 'POST',
+      url: '<?= base_url("admin/presensi/delete_absensi_raw"); ?>',
+      data: {
+        id: id
+      }, // Format objek lebih aman daripada string
+      success: function(msg) {
+        // Hilangkan baris dengan efek fadeOut, lalu hapus elemennya dari DOM
+        row.fadeOut(300, function() {
+          $(this).remove();
+        });
+      },
+      error: function() {
+        alert("Gagal menghapus data, silakan coba lagi.");
+      }
+    });
+  });
+
 
 
   $(".input_absen_manual").click(function() {

@@ -885,6 +885,28 @@ class Kinerja extends MY_Controller
 
 
 	}
+
+
+	function getDataEdtRenkin()
+	{
+		$id_renkin = (int) $this->input->get('id_renkin');
+		$id_pegawai = $this->session->userdata('id_pegawai');
+		$response = ['status' => false, 'message' => 'Detail Renkin tidak ditemukan.'];
+
+		if ($id_renkin > 0) {
+			$renkin = $this->rm->getRenkinPegawaiById($id_renkin, $id_pegawai);
+			if (!empty($renkin)) {
+				$response = [
+					'status' => true,
+					'data' => $renkin
+				];
+			}
+		}
+
+		$this->output
+			->set_content_type('application/json')
+			->set_output(json_encode($response));
+	}
 	function tambah_indikator_renkin()
 	{
 		if ($this->input->method(TRUE) !== 'POST') {

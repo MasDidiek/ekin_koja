@@ -218,6 +218,7 @@
 
                     //print_array($cuti);
                     $jenis_hak_cuti  = $cuti->jenis_hak_cuti; //tahunan/bersama
+                    $getJnsCuti      = $this->Cuti_model->getJnsCuti($cuti->jenis_cuti);
 
 
                     ?>
@@ -283,7 +284,7 @@
                                     <tr>
                                         <th width="35%">Jenis Cuti</th>
                                         <td width="3%">:</td>
-                                        <td><?= $cuti->jenis_cuti ?></td>
+                                        <td><?= $getJnsCuti ?></td>
                                     </tr>
 
                                     <tr>
@@ -474,15 +475,9 @@
                                         <?php endforeach; ?>
 
                                         <?php
-                                        $sisaBersama = $hakCutiBersama['hak_total'] - $hakCutiBersama['hak_terpakai'] - $hakCutiBersama['hak_reserved'];
+                                       // $sisaBersama = $hakCutiBersama['hak_total'] - $hakCutiBersama['hak_terpakai'] - $hakCutiBersama['hak_reserved'];
                                         ?>
-                                        <tr>
-                                            <td class="text-center"><?= $hakCutiBersama['tahun'] ?></td>
-                                            <td class="text-center"><?= $hakCutiBersama['hak_total'] ?></td>
-                                            <td class="text-center"><?= $hakCutiBersama['hak_terpakai'] ?></td>
-                                            <td class="text-center"><?= $hakCutiBersama['hak_reserved'] ?></td>
-                                            <td class="text-center fw-bold"><?= $sisaBersama ?></td>
-                                        </tr>
+                                        
                                     </table>
 
 

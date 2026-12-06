@@ -237,13 +237,13 @@
                                                 <td class='text-start'>" . $pengajuan['alasan_cuti'] . "</td>
                                                 <td class='text-center'><span class='badge " . $statusInfo['class'] . "'>" . $statusInfo['label'] . "</span> </td>
                                                 <td>
-                                                    <a href='" . base_url('dashboard_admin/cuti_detail/' . $pengajuan['id']) . "' class='btn btn-sm btn-info'>Detail</a>";
+                                                    <a href='" . base_url('admin/cuti/detail_pengajuan_cuti/' . $pengajuan['id']) . "' class='btn btn-sm btn-info'>Detail</a>";
                                                 if ($status_akhir_cuti == 'proses') {
                                                     echo "
-                                                        <a href='" . base_url('dashboard_admin/edit_cuti/' . $pengajuan['id']) . "' class='btn btn-sm btn-success'>Edit</a>
-                                                        <a href='" . base_url('dashboard_admin/cancel_cuti/' . $pengajuan['id']) . "' onclick='return confirm(\"Are you sure you want to cancel this cuti?\")' class='btn btn-sm btn-warning'>Cancel</a>";
+                                                        <a href='" . base_url('admin/cuti/edit_cuti/' . $pengajuan['id']) . "' class='btn btn-sm btn-success'>Edit</a>
+                                                        <a href='" . base_url('admin/cuti/cancel_cuti/' . $pengajuan['id']) . "' onclick='return confirm(\"Are you sure you want to cancel this cuti?\")' class='btn btn-sm btn-warning'>Cancel</a>";
                                                 } else if ($status_akhir_cuti == 'dibatalkan') {
-                                                    echo "&nbsp; <a href='" . base_url('dashboard_admin/delete_cuti/' . $pengajuan['id']) . "' onclick='return confirm(\"Are you sure you want to delete this cuti?\")' class='btn btn-sm btn-danger'>Delete</a>";
+                                                    echo "&nbsp; <a href='" . base_url('admin/cuti/delete_cuti/' . $pengajuan['id']) . "' onclick='return confirm(\"Are you sure you want to delete this cuti?\")' class='btn btn-sm btn-danger'>Delete</a>";
                                                 }
                                                 echo "</td>
                                         </tr>";
